@@ -15,7 +15,7 @@ function tasksTodayLabel(n) {
 
 export default function PriorityNow() {
   const tasksQ = tasks.useList({ scope: 'today' })
-  const shoppingQ = shopping.useList()
+  const shoppingQ = shopping.useOpenItems()
   const eventsQ = events.useList({ upcoming: true })
   const expensesQ = expenses.useList({ days: 30 })
 
@@ -24,7 +24,7 @@ export default function PriorityNow() {
 
   const todayTasks = tasksQ.data ?? []
   const openTasks = todayTasks.filter((t) => !t.done)
-  const openShopping = (shoppingQ.data ?? []).filter((i) => !i.done)
+  const openShopping = shoppingQ.data ?? []
   const nextEvent = (eventsQ.data ?? [])[0]
   const expenseSummary = summarize(expensesQ.data ?? [])
 

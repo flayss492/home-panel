@@ -1,7 +1,7 @@
 import { format, isToday, isTomorrow, parseISO } from 'date-fns'
 import { ru } from 'date-fns/locale'
 
-export const CURRENCY = 'EUR' // поменяйте на RUB/USD при необходимости
+export const CURRENCY = 'RUB'
 
 export const money = (n) => {
   const num = Number(n)

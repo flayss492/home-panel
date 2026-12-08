@@ -6,20 +6,26 @@ from sqlalchemy.orm import Session
 
 from app.core import crud
 from app.core.database import get_db
+from app.core.deps import current_user
 from app.modules.expenses.models import Expense
 from app.modules.expenses.schemas import ExpenseCreate, ExpenseRead, ExpenseUpdate
 
-router = APIRouter(prefix="/api/expenses", tags=["Траты"])
+router = APIRouter(prefix="/api/expenses", tags=["Траты"], dependencies=[Depends(current_user)])
 
 
 @router.get("", response_model=list[ExpenseRead])
-def list_expenses(days: int = Query(30, ge=1, le=3650), db: Session = Depends(get_db)):
-    since = date.today() - timedelta(days=days)
-    q = (
-        select(Expense)
-        .where(Expense.spent_at >= since)
-        .order_by(Expense.spent_at.desc(), Expense.id.desc())
-    )
+def list_expenses(
+    days: int = Query(30, ge=1, le=3650),
+    day: date | None = Query(None),
+    db: Session = Depends(get_db),
+):
+    q = select(Expense)
+    if day is not None:
+        q = q.where(Expense.spent_at == day)
+    else:
+        since = date.today() - timedelta(days=days)
+        q = q.where(Expense.spent_at >= since)
+    q = q.order_by(Expense.spent_at.desc(), Expense.id.desc())
     return db.scalars(q).all()
 
 

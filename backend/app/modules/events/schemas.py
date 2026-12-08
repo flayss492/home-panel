@@ -3,11 +3,22 @@ from datetime import datetime
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 
+ALLOWED_EVENT_COLORS = frozenset({"sky", "mint", "lavender", "coral", "amber", "rose", "slate"})
+
+
 class EventCreate(BaseModel):
     title: str = Field(min_length=1, max_length=200)
     starts_at: datetime
     location: str | None = Field(default=None, max_length=200)
     description: str | None = Field(default=None, max_length=4000)
+    color: str = Field(default="sky", max_length=20)
+
+    @field_validator("color")
+    @classmethod
+    def validate_color(cls, v: str) -> str:
+        if v not in ALLOWED_EVENT_COLORS:
+            return "sky"
+        return v
 
     @field_validator("title")
     @classmethod
@@ -39,6 +50,16 @@ class EventUpdate(BaseModel):
     starts_at: datetime | None = None
     location: str | None = Field(default=None, max_length=200)
     description: str | None = Field(default=None, max_length=4000)
+    color: str | None = Field(default=None, max_length=20)
+
+    @field_validator("color")
+    @classmethod
+    def validate_color(cls, v: str | None) -> str | None:
+        if v is None:
+            return None
+        if v not in ALLOWED_EVENT_COLORS:
+            return "sky"
+        return v
 
     @field_validator("title")
     @classmethod

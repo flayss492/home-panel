@@ -1,17 +1,77 @@
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
+import { format, startOfMonth, endOfMonth } from 'date-fns'
+import { ru } from 'date-fns/locale'
 import { Plus } from 'lucide-react'
 import { events } from './api'
-import { Empty, FormFeedback, LoadError, Loading, PageHead, Row } from '../../components/ui/Parts'
+import EventsCalendar, { dayEventsFor } from './EventsCalendar'
+import { EVENT_COLORS, eventColorCss } from './eventColors'
+import { Empty, FormFeedback, LoadError, Loading, PageHead } from '../../components/ui/Parts'
 import { LIMITS } from '../../lib/limits'
-import { dayLabel, timeLabel } from '../../lib/format'
+import { timeLabel, toDate } from '../../lib/format'
+
+function toLocalInputValue(date) {
+  if (!date) return ''
+  const d = toDate(date) ?? date
+  const local = new Date(d.getTime() - d.getTimezoneOffset() * 60000)
+  return local.toISOString().slice(0, 16)
+}
+
+function defaultStartsAt(day) {
+  const d = new Date(day)
+  d.setHours(10, 0, 0, 0)
+  return toLocalInputValue(d)
+}
+
+function ColorPicker({ value, onChange }) {
+  return (
+    <div className="events-form__colors" role="radiogroup" aria-label="Цвет события">
+      {Object.entries(EVENT_COLORS).map(([key, { label, css }]) => (
+        <button
+          key={key}
+          type="button"
+          role="radio"
+          aria-checked={value === key}
+          aria-label={label}
+          className={`events-form__color${value === key ? ' events-form__color--on' : ''}`}
+          style={{ '--ev': css }}
+          onClick={() => onChange(key)}
+        />
+      ))}
+    </div>
+  )
+}
 
 export default function EventsPage() {
-  const { data = [], isLoading, isError, error, refetch } = events.useList({ upcoming: true })
+  const [month, setMonth] = useState(() => startOfMonth(new Date()))
+  const [selectedDay, setSelectedDay] = useState(() => new Date())
+
+  const range = useMemo(() => {
+    const start = startOfMonth(month)
+    const end = endOfMonth(month)
+    return {
+      from_date: format(start, 'yyyy-MM-dd'),
+      to_date: format(end, 'yyyy-MM-dd'),
+    }
+  }, [month])
+
+  const { data: monthEvents = [], isLoading, isError, error, refetch } = events.useList(range)
   const create = events.useCreate()
   const remove = events.useRemove()
-  const [f, setF] = useState({ title: '', starts_at: '', location: '' })
+
+  const dayList = dayEventsFor(monthEvents, selectedDay)
+
+  const [f, setF] = useState(() => ({
+    title: '',
+    starts_at: defaultStartsAt(new Date()),
+    location: '',
+    color: 'sky',
+  }))
   const [formError, setFormError] = useState(null)
-  const set = (k) => (e) => setF({ ...f, [k]: e.target.value })
+
+  const selectDay = (day) => {
+    setSelectedDay(day)
+    setF((prev) => ({ ...prev, starts_at: defaultStartsAt(day) }))
+  }
 
   const submit = (e) => {
     e.preventDefault()
@@ -22,79 +82,104 @@ export default function EventsPage() {
       return
     }
     setFormError(null)
+    const starts_at = new Date(f.starts_at).toISOString()
     create.mutate(
-      { title: trimmed, starts_at: f.starts_at, location: f.location.trim() || null },
+      { title: trimmed, starts_at, location: f.location.trim() || null, color: f.color },
       {
-        onSuccess: () => setF({ title: '', starts_at: '', location: '' }),
+        onSuccess: () => setF((prev) => ({ ...prev, title: '', location: '' })),
         onError: (err) => setFormError(err),
       },
     )
   }
 
-  const groups = data.reduce((acc, ev) => {
-    const key = ev.starts_at?.slice(0, 10) ?? 'unknown'
-    ;(acc[key] ||= []).push(ev)
-    return acc
-  }, {})
-
   return (
-    <>
-      <PageHead title="События" hint="Ближайшие планы семьи" />
-
-      <form className="form" onSubmit={submit} noValidate>
-        <input
-          value={f.title}
-          onChange={set('title')}
-          placeholder="Название события"
-          aria-label="Название"
-          maxLength={LIMITS.title}
-          required
-        />
-        <input
-          type="datetime-local"
-          value={f.starts_at}
-          onChange={set('starts_at')}
-          aria-label="Дата и время"
-          required
-        />
-        <input
-          value={f.location}
-          onChange={set('location')}
-          placeholder="Где"
-          aria-label="Место"
-          maxLength={LIMITS.location}
-        />
-        <button className="btn" type="submit" disabled={create.isPending || !f.title.trim() || !f.starts_at}>
-          <Plus size={16} /> {create.isPending ? 'Добавляем…' : 'Добавить'}
-        </button>
-      </form>
-      <FormFeedback error={formError} />
+    <div className="events-page">
+      <PageHead title="События" hint="Календарь семьи — нажмите на день, чтобы добавить план" />
 
       {isLoading ? (
-        <Loading>Загружаем события…</Loading>
+        <Loading>Загружаем календарь…</Loading>
       ) : isError ? (
         <LoadError error={error} onRetry={() => refetch()} />
-      ) : data.length === 0 ? (
-        <Empty>Предстоящих событий нет. Добавьте первое выше.</Empty>
       ) : (
-        Object.entries(groups).map(([day, items]) => (
-          <section key={day} className="group">
-            <h3>{dayLabel(day)}</h3>
-            <ul className="list">
-              {items.map((ev) => (
-                <Row
-                  key={ev.id}
-                  title={ev.title}
-                  meta={ev.location}
-                  aside={timeLabel(ev.starts_at)}
-                  busy={remove.isPending}
-                  onDelete={() => remove.mutate(ev.id)}
-                />
-              ))}
-            </ul>
-          </section>
-        ))
+        <div className="events-layout">
+          <EventsCalendar
+            month={month}
+            onMonthChange={setMonth}
+            selectedDay={selectedDay}
+            onSelectDay={selectDay}
+            events={monthEvents}
+          />
+
+          <aside className="events-side" aria-labelledby="events-side-title">
+            <h3 id="events-side-title" className="events-side__title">
+              {format(selectedDay, 'd MMMM, EEEE', { locale: ru })}
+            </h3>
+
+            <form className="events-form" onSubmit={submit} noValidate>
+              <input
+                value={f.title}
+                onChange={(e) => setF({ ...f, title: e.target.value })}
+                placeholder="Название события"
+                aria-label="Название"
+                maxLength={LIMITS.title}
+                required
+              />
+              <input
+                type="datetime-local"
+                value={f.starts_at}
+                onChange={(e) => setF({ ...f, starts_at: e.target.value })}
+                aria-label="Дата и время"
+                required
+              />
+              <input
+                value={f.location}
+                onChange={(e) => setF({ ...f, location: e.target.value })}
+                placeholder="Где (необязательно)"
+                aria-label="Место"
+                maxLength={LIMITS.location}
+              />
+              <span className="events-form__colors-label">Цвет на календаре</span>
+              <ColorPicker value={f.color} onChange={(color) => setF({ ...f, color })} />
+              <button className="btn" type="submit" disabled={create.isPending || !f.title.trim()}>
+                <Plus size={16} /> {create.isPending ? 'Добавляем…' : 'Добавить'}
+              </button>
+            </form>
+            <FormFeedback error={formError} />
+
+            {dayList.length === 0 ? (
+              <Empty>На этот день событий нет.</Empty>
+            ) : (
+              <ul className="events-side__list">
+                {dayList.map((ev) => (
+                  <li key={ev.id} className="events-side__row">
+                    <span
+                      className="events-side__mark"
+                      style={{ background: eventColorCss(ev.color) }}
+                      aria-hidden
+                    />
+                    <div className="events-side__text">
+                      <strong>{ev.title}</strong>
+                      <span className="events-side__meta">
+                        {timeLabel(ev.starts_at)}
+                        {ev.location ? ` · ${ev.location}` : ''}
+                      </span>
+                    </div>
+                    <button
+                      type="button"
+                      className="icon-btn"
+                      aria-label="Удалить событие"
+                      disabled={remove.isPending}
+                      onClick={() => remove.mutate(ev.id)}
+                    >
+                      ×
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </aside>
+        </div>
       )}
-    </>
+    </div>
   )
 }

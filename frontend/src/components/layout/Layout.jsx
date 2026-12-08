@@ -1,6 +1,8 @@
 import { NavLink, Outlet } from 'react-router-dom'
-import { CalendarDays, CheckSquare, Home, ShoppingBasket, Wallet } from 'lucide-react'
+import { CalendarDays, CheckSquare, Home, PawPrint, ShoppingBasket, Wallet } from 'lucide-react'
 import MoscowClock from '../MoscowClock'
+import { useCurrentUser } from '../../hooks/useCurrentUser'
+import { useShoppingInboxSync } from '../../features/shopping/useShoppingInboxSync'
 
 // Чтобы добавить раздел — допишите пункт сюда и маршрут в App.jsx
 const NAV = [
@@ -9,9 +11,13 @@ const NAV = [
   { to: '/expenses', label: 'Траты', icon: Wallet },
   { to: '/tasks', label: 'Список дел', icon: CheckSquare },
   { to: '/events', label: 'События', icon: CalendarDays },
+  { to: '/pets', label: 'Домашний питомец', icon: PawPrint },
 ]
 
 export default function Layout() {
+  const { user } = useCurrentUser()
+  useShoppingInboxSync()
+
   return (
     <div className="shell">
       <a href="#main" className="skip-link">
@@ -30,6 +36,12 @@ export default function Layout() {
             </NavLink>
           ))}
         </nav>
+        {user?.name ? (
+          <div className="sidebar__user">
+            <span className="sidebar__user-label">Вы вошли как</span>
+            <span className="sidebar__user-name">{user.name}</span>
+          </div>
+        ) : null}
       </aside>
       <main id="main" className="content" tabIndex={-1}>
         <Outlet />

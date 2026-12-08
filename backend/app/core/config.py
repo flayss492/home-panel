@@ -11,6 +11,11 @@ class Settings(BaseSettings):
     postgres_port: int = 5432
     postgres_db: str
     cors_origins: str = "http://localhost:5173"
+    # Имя:telegram_user_id через запятую — только эти ID получают доступ после проверки initData
+    users: str = "Влад:123724,Маша:567890,Папа:111222"
+    telegram_bot_token: str = ""
+    session_secret: str = ""
+    session_https_only: bool = False
 
     @property
     def database_url(self) -> URL:

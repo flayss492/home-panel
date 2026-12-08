@@ -5,6 +5,7 @@ import ShoppingPage from './features/shopping/ShoppingPage'
 import ExpensesPage from './features/expenses/ExpensesPage'
 import TasksPage from './features/tasks/TasksPage'
 import EventsPage from './features/events/EventsPage'
+import PetsPage from './features/pets/PetsPage'
 
 export default function App() {
   return (
@@ -15,6 +16,7 @@ export default function App() {
         <Route path="expenses" element={<ExpensesPage />} />
         <Route path="tasks" element={<TasksPage />} />
         <Route path="events" element={<EventsPage />} />
+        <Route path="pets" element={<PetsPage />} />
       </Route>
     </Routes>
   )

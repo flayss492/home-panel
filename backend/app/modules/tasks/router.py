@@ -7,10 +7,11 @@ from sqlalchemy.orm import Session
 
 from app.core import crud
 from app.core.database import get_db
+from app.core.deps import current_user
 from app.modules.tasks.models import Task
 from app.modules.tasks.schemas import TaskCreate, TaskRead, TaskUpdate
 
-router = APIRouter(prefix="/api/tasks", tags=["Список дел"])
+router = APIRouter(prefix="/api/tasks", tags=["Список дел"], dependencies=[Depends(current_user)])
 
 
 @router.get("", response_model=list[TaskRead])

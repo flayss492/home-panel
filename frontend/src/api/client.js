@@ -30,9 +30,13 @@ async function request(method, path, { params, body } = {}) {
   const timer = setTimeout(() => controller.abort(), TIMEOUT_MS)
   let res
   try {
+    const headers = {}
+    if (body) headers['Content-Type'] = 'application/json'
+
     res = await fetch(`${BASE}${path}${qs}`, {
       method,
-      headers: body ? { 'Content-Type': 'application/json' } : undefined,
+      credentials: 'include',
+      headers: Object.keys(headers).length ? headers : undefined,
       body: body ? JSON.stringify(body) : undefined,
       signal: controller.signal,
     })

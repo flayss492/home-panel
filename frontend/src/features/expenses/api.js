@@ -1,14 +1,24 @@
 import { createResource } from '../../api/createResource'
 export const expenses = createResource('/api/expenses', 'expenses')
 
-// Категории — единое место правды для формы и графиков
 export const CATEGORIES = {
-  food: 'Продукты',
-  home: 'Дом',
-  transport: 'Транспорт',
-  fun: 'Развлечения',
-  health: 'Здоровье',
-  other: 'Другое',
+  food: '🍔 Еда',
+  restaurants: '☕ Кафе и рестораны',
+  groceries: '🛒 Продукты',
+  transport: '🚗 Транспорт',
+  fuel: '⛽ Бензин',
+  housing: '🏠 Жильё и коммунальные услуги',
+  clothing: '🛍 Покупки и одежда',
+  health: '💊 Здоровье и аптека',
+  entertainment: '🎮 Развлечения',
+  gifts: '🎁 Подарки',
+  travel: '✈️ Путешествия',
+  communication: '📱 Связь и интернет',
+  education: '📚 Образование',
+  pets: '🐶 Домашние животные',
+  subscriptions: '💳 Подписки',
+  finance: '💰 Переводы и финансы',
+  other: '📦 Другое',
 }
 
 export function summarize(items) {
