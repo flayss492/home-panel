@@ -1,0 +1,25 @@
+import { CalendarDays } from 'lucide-react'
+import Card from '../../components/ui/Card'
+import { Empty, Row } from '../../components/ui/Parts'
+import { dayLabel, timeLabel } from '../../lib/format'
+import { events } from './api'
+
+export default function EventsWidget() {
+  const { data = [] } = events.useList({ upcoming: true })
+
+  return (
+    <Card title="События" icon={CalendarDays} to="/events" accent="var(--c-event)">
+      {data.length === 0 ? (
+        <Empty>Ближайших событий нет.</Empty>
+      ) : (
+        <ul className="list list--compact">
+          {data.slice(0, 5).map((ev) => (
+            <Row key={ev.id} title={ev.title}
+              meta={`${dayLabel(ev.starts_at)}${ev.location ? ' · ' + ev.location : ''}`}
+              aside={timeLabel(ev.starts_at)} />
+          ))}
+        </ul>
+      )}
+    </Card>
+  )
+}
