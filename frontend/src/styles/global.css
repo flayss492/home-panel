@@ -1428,6 +1428,16 @@ input::placeholder, textarea::placeholder {
   height: 100% !important;
 }
 
+.pet-rive--fallback {
+  display: grid;
+  place-items: center;
+}
+
+.pet-rive__emoji {
+  font-size: clamp(72px, 22vw, 120px);
+  line-height: 1;
+}
+
 .pet-hero__feed {
   position: relative;
   display: inline-flex;
