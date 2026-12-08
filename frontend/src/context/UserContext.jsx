@@ -1,7 +1,7 @@
 import { createContext, useContext, useEffect, useMemo, useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { api } from '../api/client'
-import { isTelegramMiniApp, telegramAuthReady, telegramAuthRequired } from '../auth/telegramAuth'
+import { isTelegramMiniApp, isTelegramAuthRequired, telegramAuthReady } from '../auth/telegramAuth'
 
 const UserContext = createContext(null)
 
@@ -57,8 +57,8 @@ export function UserProvider({ children }) {
       authStatus: authState.status,
       authReason: authState.reason,
       authMessage: authState.message,
-      telegramRequired: telegramAuthRequired,
-      isTelegramMiniApp,
+      telegramRequired: isTelegramAuthRequired(),
+      isTelegramMiniApp: isTelegramMiniApp(),
       ready: authed && Boolean(user) && !meQ.isLoading,
       signOut: async () => {
         await api.post('/api/auth/logout', {})

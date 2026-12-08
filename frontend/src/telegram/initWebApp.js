@@ -1,17 +1,33 @@
-const tg = typeof window !== 'undefined' ? window.Telegram?.WebApp : undefined
-
-export const isTelegramMiniApp = Boolean(tg?.initData)
-
 const DESKTOP_PLATFORMS = new Set(['macos', 'tdesktop', 'web', 'weba', 'webk', 'unigram'])
 
 const INSET_SIDES = ['top', 'bottom', 'left', 'right']
 
 let initialized = false
+let eventsBound = false
+
+export function getTelegramWebApp() {
+  if (typeof window === 'undefined') return undefined
+  return window.Telegram?.WebApp
+}
+
+/** Mini App с подписанным initData (для авторизации). */
+export function isTelegramMiniApp() {
+  return Boolean(getTelegramWebApp()?.initData)
+}
+
+/** Клиент Telegram (для вёрстки и safe area), даже до обмена initData. */
+export function isTelegramClient() {
+  const tg = getTelegramWebApp()
+  if (!tg) return false
+  if (tg.initData) return true
+  const platform = tg.platform
+  return Boolean(platform && platform !== 'unknown')
+}
 
 /** Мобильная раскладка в Mini App (телефон), не десктопный клиент Telegram. */
 export function isTelegramMobileShell() {
-  if (!isTelegramMiniApp || !tg) return false
-  const platform = tg.platform
+  if (!isTelegramClient()) return false
+  const platform = getTelegramWebApp()?.platform
   if (!platform) return true
   return !DESKTOP_PLATFORMS.has(platform)
 }
@@ -28,14 +44,12 @@ function setInsetVars(kind, inset) {
   }
 }
 
-function applySafeAreas() {
-  if (!tg) return
+function applySafeAreas(tg) {
   setInsetVars('device', tg.safeAreaInset)
   setInsetVars('content', tg.contentSafeAreaInset)
 }
 
-function applyViewport() {
-  if (!tg) return
+function applyViewport(tg) {
   const stable = tg.viewportStableHeight
   const height = tg.viewportHeight
   if (stable) {
@@ -46,8 +60,7 @@ function applyViewport() {
   }
 }
 
-function applyChromeColors() {
-  if (!tg) return
+function applyChromeColors(tg) {
   const header = '#171a20'
   const bg = '#0f1115'
   try {
@@ -59,53 +72,78 @@ function applyChromeColors() {
   }
 }
 
-function bindWebAppEvents() {
-  if (!tg?.onEvent) return
+function bindWebAppEvents(tg) {
+  if (eventsBound || !tg?.onEvent) return
+  eventsBound = true
   const refreshInsets = () => {
-    applySafeAreas()
+    applySafeAreas(tg)
+    applyDocumentClasses()
   }
   const refreshViewport = () => {
-    applyViewport()
+    applyViewport(tg)
+    applyDocumentClasses()
   }
   tg.onEvent('safeAreaChanged', refreshInsets)
   tg.onEvent('contentSafeAreaChanged', refreshInsets)
   tg.onEvent('viewportChanged', refreshViewport)
 }
 
-function applyDocumentClasses() {
+export function applyDocumentClasses() {
   const root = document.documentElement
-  root.classList.add('tg-mini-app')
+  if (isTelegramClient()) {
+    root.classList.add('tg-mini-app')
+  } else {
+    root.classList.remove('tg-mini-app', 'tg-mobile')
+    return
+  }
   if (isTelegramMobileShell()) {
     root.classList.add('tg-mobile')
+  } else {
+    root.classList.remove('tg-mobile')
   }
 }
 
-/**
- * Вызывать один раз при старте приложения (до mount React).
- * ready() также вызывается здесь.
- */
 export function initTelegramWebApp() {
-  if (initialized || !isTelegramMiniApp || !tg) return
-  initialized = true
+  const tg = getTelegramWebApp()
+  if (!isTelegramClient() || !tg) return false
 
-  tg.ready()
-  tg.expand?.()
-
-  if (typeof tg.disableVerticalSwipes === 'function') {
-    try {
-      tg.disableVerticalSwipes()
-    } catch {
-      /* не все версии */
+  if (!initialized) {
+    initialized = true
+    tg.ready()
+    tg.expand?.()
+    if (typeof tg.disableVerticalSwipes === 'function') {
+      try {
+        tg.disableVerticalSwipes()
+      } catch {
+        /* не все версии */
+      }
     }
+    applyChromeColors(tg)
+    bindWebAppEvents(tg)
   }
 
-  applyChromeColors()
-  applySafeAreas()
-  applyViewport()
-  bindWebAppEvents()
+  applySafeAreas(tg)
+  applyViewport(tg)
   applyDocumentClasses()
+  return true
 }
 
-export function getTelegramWebApp() {
-  return tg
+/** Повторяет init, пока WebApp не отдаст initData / viewport (типично 1–2 кадра). */
+export function ensureTelegramWebAppInit() {
+  if (initTelegramWebApp() && isTelegramMiniApp()) return Promise.resolve(true)
+
+  return new Promise((resolve) => {
+    let attempts = 0
+    const maxAttempts = 40
+    const tick = () => {
+      initTelegramWebApp()
+      if (isTelegramMiniApp() || attempts >= maxAttempts) {
+        resolve(isTelegramClient())
+        return
+      }
+      attempts += 1
+      requestAnimationFrame(tick)
+    }
+    requestAnimationFrame(tick)
+  })
 }

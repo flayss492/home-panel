@@ -57,6 +57,8 @@
     + var(--tg-content-safe-area-inset-left, 0px)
   );
   --app-viewport-min-h: var(--tg-viewport-stable-height, 100dvh);
+  --tabbar-inner-h: 52px;
+  --tabbar-total-h: calc(var(--tabbar-inner-h) + var(--app-safe-bottom));
 }
 
 * { box-sizing: border-box; }
@@ -116,6 +118,157 @@ input::placeholder, textarea::placeholder {
   border: 1px solid var(--border);
 }
 .skip-link:focus-visible { top: 16px; }
+
+/* ---------- мобильная оболочка (телефон / Telegram) ---------- */
+.shell--mobile {
+  display: flex;
+  flex-direction: column;
+  min-height: var(--app-viewport-min-h);
+  grid-template-columns: unset;
+}
+
+.shell--mobile .mobile-top {
+  flex-shrink: 0;
+  padding: 12px 16px 10px;
+  border-bottom: 1px solid var(--border);
+  background: var(--surface);
+}
+
+.shell--mobile .mobile-top__row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.shell--mobile .mobile-top__user {
+  margin: 8px 0 0;
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+
+.shell--mobile .content--mobile {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  max-width: none;
+  margin-inline: 0;
+  padding: var(--space-4) 16px calc(var(--tabbar-total-h) + var(--space-5));
+  overflow-x: hidden;
+}
+
+.tabbar {
+  position: fixed;
+  z-index: 40;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 2px;
+  padding: 4px 2px calc(4px + var(--app-safe-bottom));
+  min-height: var(--tabbar-total-h);
+  box-sizing: border-box;
+  background: color-mix(in srgb, var(--surface) 94%, transparent);
+  border-top: 1px solid var(--border);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+}
+
+.tabbar__link {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  padding: 4px 2px;
+  min-height: var(--tabbar-inner-h);
+  border-radius: 10px;
+  color: var(--text-secondary);
+  text-decoration: none;
+  font-weight: 500;
+  font-size: 10px;
+  line-height: 1.15;
+  text-align: center;
+  transition: color 0.15s ease, background 0.15s ease;
+}
+
+.tabbar__link svg {
+  flex-shrink: 0;
+}
+
+.tabbar__link .nav-link__text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 100%;
+}
+
+.tabbar__link:hover {
+  color: var(--text);
+  background: rgba(255, 255, 255, 0.04);
+}
+
+.tabbar__link.active {
+  color: var(--accent);
+  background: var(--accent-muted);
+  font-weight: 600;
+}
+
+.shell--mobile .grid,
+.shell--mobile .grid--dash,
+.shell--mobile .split {
+  grid-template-columns: 1fr;
+}
+
+.shell--mobile .widget--wide,
+.shell--mobile .widget--mid,
+.shell--mobile .widget--narrow {
+  grid-column: auto;
+}
+
+.shell--mobile .grid--dash {
+  gap: var(--space-4);
+}
+
+.shell--mobile .priority-now__grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-2);
+}
+
+.shell--mobile .shop-layout,
+.shell--mobile .events-layout {
+  grid-template-columns: 1fr;
+}
+
+.shell--mobile .pet-actions,
+.shell--mobile .pet-metrics {
+  grid-template-columns: 1fr;
+}
+
+.shell--mobile .ev-cal__day {
+  min-height: 56px;
+}
+
+.shell--mobile .widget--wide .widget__body {
+  grid-template-columns: 1fr;
+}
+
+.shell--mobile .form input,
+.shell--mobile .form select {
+  font-size: 16px;
+}
+
+@media (max-width: 380px) {
+  .shell--mobile .priority-now__grid {
+    grid-template-columns: 1fr;
+  }
+
+  .tabbar__link {
+    font-size: 9px;
+  }
+}
 
 /* ---------- каркас ---------- */
 .shell {
@@ -1686,11 +1839,26 @@ html.tg-mini-app body {
 
 html.tg-mini-app .shell {
   box-sizing: border-box;
+}
+
+html.tg-mini-app .shell:not(.shell--mobile) {
   padding:
     var(--app-safe-top)
     var(--app-safe-right)
     var(--app-safe-bottom)
     var(--app-safe-left);
+}
+
+html.tg-mini-app .shell--mobile {
+  padding:
+    var(--app-safe-top)
+    var(--app-safe-right)
+    0
+    var(--app-safe-left);
+}
+
+html.tg-mini-app .skip-link:focus-visible {
+  top: calc(var(--app-safe-top) + 16px);
 }
 
 html.tg-mini-app .auth-gate {
@@ -1701,103 +1869,9 @@ html.tg-mini-app .auth-gate {
     max(var(--space-5), var(--app-safe-left));
 }
 
-html.tg-mini-app .skip-link:focus-visible {
-  top: calc(var(--app-safe-top) + 16px);
-}
-
-/* На телефоне в Telegram — мобильная раскладка даже если ширина viewport нетипична */
-html.tg-mini-app.tg-mobile .shell {
-  grid-template-columns: 1fr;
-}
-
-html.tg-mini-app.tg-mobile .sidebar {
-  position: static;
-  height: auto;
-  max-height: none;
-  padding: 14px 12px;
-  border-right: 0;
-  border-bottom: 1px solid var(--border);
-}
-
-html.tg-mini-app.tg-mobile .sidebar__head {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 0 6px 12px;
-  flex-wrap: wrap;
-}
-
-html.tg-mini-app.tg-mobile .moscow-clock--sidebar {
-  margin-top: 0;
-}
-
-html.tg-mini-app.tg-mobile .sidebar nav {
-  flex-direction: row;
-  gap: 6px;
-  overflow-x: auto;
-  padding-bottom: 6px;
-  scrollbar-width: thin;
-  -webkit-overflow-scrolling: touch;
-}
-
-html.tg-mini-app.tg-mobile .nav-link {
-  padding: 10px 14px;
-  justify-content: flex-start;
-  min-width: max-content;
-  white-space: nowrap;
-}
-
-html.tg-mini-app.tg-mobile .grid,
-html.tg-mini-app.tg-mobile .grid--dash,
-html.tg-mini-app.tg-mobile .split {
-  grid-template-columns: 1fr;
-}
-
-html.tg-mini-app.tg-mobile .widget--wide,
-html.tg-mini-app.tg-mobile .widget--mid,
-html.tg-mini-app.tg-mobile .widget--narrow {
-  grid-column: auto;
-}
-
-html.tg-mini-app.tg-mobile .grid--dash {
-  gap: var(--space-4);
-}
-
-html.tg-mini-app.tg-mobile .shop-layout,
-html.tg-mini-app.tg-mobile .events-layout {
-  grid-template-columns: 1fr;
-}
-
-html.tg-mini-app.tg-mobile .pet-actions,
-html.tg-mini-app.tg-mobile .pet-metrics {
-  grid-template-columns: 1fr;
-}
-
-html.tg-mini-app.tg-mobile .ev-cal__day {
-  min-height: 64px;
-}
-
-html.tg-mini-app.tg-mobile .widget--wide .widget__body {
-  grid-template-columns: 1fr;
-}
-
-html.tg-mini-app.tg-mobile .content {
-  padding-top: var(--space-5);
-  padding-bottom: var(--space-7);
-}
-
-html.tg-mini-app.tg-mobile .form input,
-html.tg-mini-app.tg-mobile .form select {
-  font-size: 16px;
-}
-
-html.tg-mini-app.tg-mobile .priority-now__grid {
-  grid-template-columns: 1fr;
-}
-
 @media (prefers-reduced-motion: reduce) {
   .nav-link,
+  .tabbar__link,
   .btn,
   .tab,
   .row__check,

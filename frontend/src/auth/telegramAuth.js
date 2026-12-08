@@ -1,12 +1,18 @@
-import { isTelegramMiniApp } from '../telegram/initWebApp'
-
-const tg = typeof window !== 'undefined' ? window.Telegram?.WebApp : undefined
+import {
+  ensureTelegramWebAppInit,
+  getTelegramWebApp,
+  initTelegramWebApp,
+  isTelegramMiniApp,
+} from '../telegram/initWebApp'
 
 export { isTelegramMiniApp }
 
-export const telegramAuthRequired = isTelegramMiniApp
+export function isTelegramAuthRequired() {
+  return isTelegramMiniApp()
+}
 
 async function exchangeInitData() {
+  const tg = getTelegramWebApp()
   const response = await fetch('/api/auth/telegram', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -28,7 +34,10 @@ async function exchangeInitData() {
 }
 
 export const telegramAuthReady = (async () => {
-  if (!isTelegramMiniApp) {
+  await ensureTelegramWebAppInit()
+  initTelegramWebApp()
+
+  if (!isTelegramMiniApp()) {
     return { ok: false, reason: 'not_telegram' }
   }
   try {
