@@ -12,7 +12,10 @@ export default function CategoryBars({ cats, total, limit }) {
             <span>{money(sum)}</span>
           </div>
           <div className="bars__track">
-            <div className="bars__fill" style={{ width: `${(sum / total) * 100}%` }} />
+            <div
+              className="bars__fill"
+              style={{ width: total > 0 ? `${(sum / total) * 100}%` : '0%' }}
+            />
           </div>
         </li>
       ))}

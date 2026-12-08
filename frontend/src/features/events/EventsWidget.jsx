@@ -1,15 +1,18 @@
-import { CalendarDays } from 'lucide-react'
 import Card from '../../components/ui/Card'
-import { Empty, Row } from '../../components/ui/Parts'
+import { Empty, LoadError, Loading, Row } from '../../components/ui/Parts'
 import { dayLabel, timeLabel } from '../../lib/format'
 import { events } from './api'
 
 export default function EventsWidget() {
-  const { data = [] } = events.useList({ upcoming: true })
+  const { data = [], isLoading, isError, error, refetch } = events.useList({ upcoming: true })
 
   return (
-    <Card title="События" icon={CalendarDays} to="/events" accent="var(--c-event)">
-      {data.length === 0 ? (
+    <Card title="События" to="/events" accent="var(--c-event)" layout="mid">
+      {isLoading ? (
+        <Loading />
+      ) : isError ? (
+        <LoadError error={error} onRetry={() => refetch()} />
+      ) : data.length === 0 ? (
         <Empty>Ближайших событий нет.</Empty>
       ) : (
         <ul className="list list--compact">

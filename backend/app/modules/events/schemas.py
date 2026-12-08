@@ -1,20 +1,62 @@
 from datetime import datetime
 
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 
 class EventCreate(BaseModel):
-    title: str
+    title: str = Field(min_length=1, max_length=200)
     starts_at: datetime
-    location: str | None = None
-    description: str | None = None
+    location: str | None = Field(default=None, max_length=200)
+    description: str | None = Field(default=None, max_length=4000)
+
+    @field_validator("title")
+    @classmethod
+    def normalize_title(cls, v: str) -> str:
+        s = v.strip()
+        if not s:
+            raise ValueError("Название не может быть пустым")
+        return s
+
+    @field_validator("location")
+    @classmethod
+    def normalize_location(cls, v: str | None) -> str | None:
+        if v is None:
+            return None
+        s = v.strip()
+        return s or None
+
+    @field_validator("description")
+    @classmethod
+    def normalize_description(cls, v: str | None) -> str | None:
+        if v is None:
+            return None
+        s = v.strip()
+        return s or None
 
 
 class EventUpdate(BaseModel):
-    title: str | None = None
+    title: str | None = Field(default=None, min_length=1, max_length=200)
     starts_at: datetime | None = None
-    location: str | None = None
-    description: str | None = None
+    location: str | None = Field(default=None, max_length=200)
+    description: str | None = Field(default=None, max_length=4000)
+
+    @field_validator("title")
+    @classmethod
+    def normalize_title(cls, v: str | None) -> str | None:
+        if v is None:
+            return None
+        s = v.strip()
+        if not s:
+            raise ValueError("Название не может быть пустым")
+        return s
+
+    @field_validator("location", "description")
+    @classmethod
+    def normalize_optional_text(cls, v: str | None) -> str | None:
+        if v is None:
+            return None
+        s = v.strip()
+        return s or None
 
 
 class EventRead(EventCreate):

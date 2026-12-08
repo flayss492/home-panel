@@ -1,5 +1,6 @@
 import { NavLink, Outlet } from 'react-router-dom'
 import { CalendarDays, CheckSquare, Home, ShoppingBasket, Wallet } from 'lucide-react'
+import MoscowClock from '../MoscowClock'
 
 // Чтобы добавить раздел — допишите пункт сюда и маршрут в App.jsx
 const NAV = [
@@ -13,18 +14,24 @@ const NAV = [
 export default function Layout() {
   return (
     <div className="shell">
-      <aside className="sidebar">
-        <div className="brand">Семейный хаб</div>
-        <nav>
+      <a href="#main" className="skip-link">
+        К содержимому
+      </a>
+      <aside className="sidebar" aria-label="Навигация приложения">
+        <div className="sidebar__head">
+          <div className="brand">Семейный хаб</div>
+          <MoscowClock className="moscow-clock moscow-clock--sidebar" />
+        </div>
+        <nav aria-label="Разделы">
           {NAV.map(({ to, label, icon: Icon, end }) => (
-            <NavLink key={to} to={to} end={end} className="nav-link">
-              <Icon size={19} />
-              <span>{label}</span>
+            <NavLink key={to} to={to} end={end} className="nav-link" aria-label={label}>
+              <Icon size={19} aria-hidden />
+              <span className="nav-link__text">{label}</span>
             </NavLink>
           ))}
         </nav>
       </aside>
-      <main className="content">
+      <main id="main" className="content" tabIndex={-1}>
         <Outlet />
       </main>
     </div>

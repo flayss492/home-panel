@@ -1,13 +1,54 @@
+import { ApiError } from '../lib/apiError'
+
 const BASE = import.meta.env.VITE_API_URL ?? ''
+const TIMEOUT_MS = 30_000
+
+async function parseErrorMessage(res) {
+  const text = await res.text()
+  if (!text) return `Ошибка ${res.status}`
+  try {
+    const json = JSON.parse(text)
+    if (Array.isArray(json.detail)) {
+      return json.detail
+        .map((item) => {
+          if (typeof item === 'string') return item
+          if (item?.msg) return item.msg
+          return String(item)
+        })
+        .join(' ')
+    }
+    if (typeof json.detail === 'string') return json.detail
+  } catch {
+    /* plain text body */
+  }
+  return text
+}
 
 async function request(method, path, { params, body } = {}) {
   const qs = params ? '?' + new URLSearchParams(params) : ''
-  const res = await fetch(`${BASE}${path}${qs}`, {
-    method,
-    headers: body ? { 'Content-Type': 'application/json' } : undefined,
-    body: body ? JSON.stringify(body) : undefined,
-  })
-  if (!res.ok) throw new Error((await res.text()) || `Ошибка ${res.status}`)
+  const controller = new AbortController()
+  const timer = setTimeout(() => controller.abort(), TIMEOUT_MS)
+  let res
+  try {
+    res = await fetch(`${BASE}${path}${qs}`, {
+      method,
+      headers: body ? { 'Content-Type': 'application/json' } : undefined,
+      body: body ? JSON.stringify(body) : undefined,
+      signal: controller.signal,
+    })
+  } catch (err) {
+    if (err?.name === 'AbortError') {
+      throw Object.assign(new Error('timeout'), { name: 'AbortError' })
+    }
+    throw err
+  } finally {
+    clearTimeout(timer)
+  }
+
+  if (!res.ok) {
+    const message = await parseErrorMessage(res)
+    throw new ApiError(message, { status: res.status, detail: message })
+  }
   return res.status === 204 ? null : res.json()
 }
 

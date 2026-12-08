@@ -1,11 +1,12 @@
 import { Link } from 'react-router-dom'
 
-/** Карточка-виджет для главной. accent — CSS-цвет модуля. */
-export default function Card({ title, icon: Icon, to, accent, footer, children }) {
+/** Карточка-виджет для главной. accent — CSS-цвет модуля; layout — модификатор сетки. */
+export default function Card({ title, to, accent, footer, children, layout }) {
+  const layoutClass = layout ? ` widget--${layout}` : ''
   return (
-    <section className="widget" style={{ '--accent': accent }}>
+    <section className={`widget${layoutClass}`} style={{ '--module': accent }}>
       <header className="widget__head">
-        <span className="widget__icon">{Icon && <Icon size={18} />}</span>
+        <span className="widget__marker" aria-hidden />
         <h2>{title}</h2>
         {to && (
           <Link to={to} className="widget__more">

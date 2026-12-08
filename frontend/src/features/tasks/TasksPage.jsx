@@ -1,60 +1,105 @@
 import { useState } from 'react'
 import { Plus } from 'lucide-react'
 import { tasks } from './api'
-import { Empty, PageHead, Row } from '../../components/ui/Parts'
+import { Empty, FormFeedback, LoadError, Loading, PageHead, Row } from '../../components/ui/Parts'
+import { LIMITS } from '../../lib/limits'
 import { shortDate, todayISO } from '../../lib/format'
 
 const SCOPES = [
   { id: 'today', label: 'Сегодня' },
   { id: 'all', label: 'Все дела' },
 ]
+const PANEL_ID = 'tasks-panel'
 
 export default function TasksPage() {
   const [scope, setScope] = useState('today')
-  const { data = [], isLoading } = tasks.useList({ scope })
+  const { data = [], isLoading, isError, error, refetch } = tasks.useList({ scope })
   const create = tasks.useCreate()
   const update = tasks.useUpdate()
   const remove = tasks.useRemove()
   const [title, setTitle] = useState('')
   const [due, setDue] = useState(todayISO())
+  const [formError, setFormError] = useState(null)
+  const listBusy = update.isPending || remove.isPending
 
   const submit = (e) => {
     e.preventDefault()
-    if (!title.trim()) return
-    create.mutate({ title: title.trim(), due_date: due || null })
-    setTitle('')
+    const trimmed = title.trim()
+    if (!trimmed) return
+    setFormError(null)
+    create.mutate(
+      { title: trimmed, due_date: due || null },
+      {
+        onSuccess: () => setTitle(''),
+        onError: (err) => setFormError(err),
+      },
+    )
   }
   const overdue = (t) => !t.done && t.due_date && t.due_date < todayISO()
 
   return (
     <>
       <PageHead title="Список дел" hint="Что нужно сделать">
-        <div className="tabs" role="tablist">
+        <div className="tabs" role="tablist" aria-label="Фильтр дел">
           {SCOPES.map((s) => (
-            <button key={s.id} role="tab" aria-selected={scope === s.id}
-              className={`tab ${scope === s.id ? 'tab--on' : ''}`} onClick={() => setScope(s.id)}>
+            <button
+              key={s.id}
+              type="button"
+              role="tab"
+              id={`tab-tasks-${s.id}`}
+              aria-selected={scope === s.id}
+              aria-controls={PANEL_ID}
+              className={`tab ${scope === s.id ? 'tab--on' : ''}`}
+              onClick={() => setScope(s.id)}
+            >
               {s.label}
             </button>
           ))}
         </div>
       </PageHead>
 
-      <form className="form" onSubmit={submit}>
-        <input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Новое дело" aria-label="Название" />
-        <input className="w-date" type="date" value={due} onChange={(e) => setDue(e.target.value)} aria-label="Срок" />
-        <button className="btn"><Plus size={16} /> Добавить</button>
+      <form className="form" onSubmit={submit} noValidate>
+        <input
+          value={title}
+          onChange={(e) => setTitle(e.target.value)}
+          placeholder="Новое дело"
+          aria-label="Название"
+          maxLength={LIMITS.title}
+          required
+        />
+        <input
+          className="w-date"
+          type="date"
+          value={due}
+          onChange={(e) => setDue(e.target.value)}
+          aria-label="Срок"
+        />
+        <button className="btn" type="submit" disabled={create.isPending || !title.trim()}>
+          <Plus size={16} /> {create.isPending ? 'Добавляем…' : 'Добавить'}
+        </button>
       </form>
+      <FormFeedback error={formError} />
 
-      {isLoading ? null : data.length === 0 ? (
+      {isLoading ? (
+        <Loading>Загружаем дела…</Loading>
+      ) : isError ? (
+        <LoadError error={error} onRetry={() => refetch()} />
+      ) : data.length === 0 ? (
         <Empty>{scope === 'today' ? 'На сегодня дел нет.' : 'Дел пока нет.'}</Empty>
       ) : (
-        <ul className="list">
+        <ul id={PANEL_ID} className="list" role="tabpanel" aria-labelledby={`tab-tasks-${scope}`}>
           {data.map((t) => (
-            <Row key={t.id} checked={t.done} title={t.title}
+            <Row
+              key={t.id}
+              checked={t.done}
+              title={t.title}
               meta={overdue(t) ? 'Просрочено' : null}
+              {...(overdue(t) ? { metaClassName: 'row__meta--warn' } : {})}
               aside={t.due_date ? shortDate(t.due_date) : 'без срока'}
+              busy={listBusy}
               onToggle={() => update.mutate({ id: t.id, done: !t.done })}
-              onDelete={() => remove.mutate(t.id)} />
+              onDelete={() => remove.mutate(t.id)}
+            />
           ))}
         </ul>
       )}
