@@ -6,6 +6,9 @@ import App from './App'
 import AuthGate from './components/auth/AuthGate'
 import { UserProvider } from './context/UserContext'
 import './styles/global.css'
+import { initTelegramWebApp } from './telegram/initWebApp'
+
+initTelegramWebApp()
 
 const queryClient = new QueryClient({
   defaultOptions: {

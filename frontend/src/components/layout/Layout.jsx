@@ -3,6 +3,7 @@ import { CalendarDays, CheckSquare, Home, PawPrint, ShoppingBasket, Wallet } fro
 import MoscowClock from '../MoscowClock'
 import { useCurrentUser } from '../../hooks/useCurrentUser'
 import { useShoppingInboxSync } from '../../features/shopping/useShoppingInboxSync'
+import { isTelegramMiniApp } from '../../auth/telegramAuth'
 
 // Чтобы добавить раздел — допишите пункт сюда и маршрут в App.jsx
 const NAV = [
@@ -19,7 +20,7 @@ export default function Layout() {
   useShoppingInboxSync()
 
   return (
-    <div className="shell">
+    <div className={`shell${isTelegramMiniApp ? ' shell--tg' : ''}`}>
       <a href="#main" className="skip-link">
         К содержимому
       </a>

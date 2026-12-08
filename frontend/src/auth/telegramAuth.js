@@ -1,7 +1,8 @@
+import { isTelegramMiniApp } from '../telegram/initWebApp'
+
 const tg = typeof window !== 'undefined' ? window.Telegram?.WebApp : undefined
 
-/** Mini App в Telegram (есть initData от клиента). */
-export const isTelegramMiniApp = Boolean(tg?.initData)
+export { isTelegramMiniApp }
 
 export const telegramAuthRequired = isTelegramMiniApp
 
@@ -30,7 +31,6 @@ export const telegramAuthReady = (async () => {
   if (!isTelegramMiniApp) {
     return { ok: false, reason: 'not_telegram' }
   }
-  tg.ready()
   try {
     const user = await exchangeInitData()
     return { ok: true, user }
