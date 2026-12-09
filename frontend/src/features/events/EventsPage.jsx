@@ -2,7 +2,8 @@ import { useMemo, useState } from 'react'
 import { format, startOfMonth, endOfMonth } from 'date-fns'
 import { ru } from 'date-fns/locale'
 import { Plus } from 'lucide-react'
-import Toggle from '../../components/ui/Toggle'
+import FamilyScopeToggle from '../../components/ui/FamilyScopeToggle'
+import PageToolbar from '../../components/ui/PageToolbar'
 import { useCurrentUser } from '../../hooks/useCurrentUser'
 import { events } from './api'
 import EventsCalendar, { dayEventsFor } from './EventsCalendar'
@@ -108,13 +109,13 @@ export default function EventsPage() {
         title="События"
         hint="Календарь семьи — нажмите на день, чтобы добавить план"
       >
-        <Toggle
-          id="events-all-users"
-          checked={showAllUsers}
-          onChange={setShowAllUsers}
-          label="Вся семья"
-          hint={showAllUsers ? 'События всех' : 'Только ваши'}
-        />
+        <PageToolbar>
+          <FamilyScopeToggle
+            id="events-all-users"
+            showAllUsers={showAllUsers}
+            onChange={setShowAllUsers}
+          />
+        </PageToolbar>
       </PageHead>
 
       {isLoading ? (

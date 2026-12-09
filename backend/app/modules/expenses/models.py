@@ -15,4 +15,5 @@ class Expense(Base):
     amount: Mapped[Decimal] = mapped_column(Numeric(12, 2))
     category: Mapped[str] = mapped_column(String(50), default="other")
     spent_at: Mapped[date] = mapped_column(Date, default=date.today)
+    owner_chat_id: Mapped[str | None] = mapped_column(String(32), nullable=True, index=True)
     created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())

@@ -36,4 +36,5 @@ class TaskRead(TaskCreate):
     model_config = ConfigDict(from_attributes=True)
     id: int
     done: bool
+    owner_chat_id: str | None = None
     created_at: datetime

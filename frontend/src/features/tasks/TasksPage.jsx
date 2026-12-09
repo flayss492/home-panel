@@ -1,5 +1,8 @@
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { Plus } from 'lucide-react'
+import FamilyScopeToggle from '../../components/ui/FamilyScopeToggle'
+import PageToolbar from '../../components/ui/PageToolbar'
+import { useCurrentUser } from '../../hooks/useCurrentUser'
 import { tasks } from './api'
 import { Empty, FormFeedback, LoadError, Loading, PageHead, Row } from '../../components/ui/Parts'
 import { LIMITS } from '../../lib/limits'
@@ -12,8 +15,16 @@ const SCOPES = [
 const PANEL_ID = 'tasks-panel'
 
 export default function TasksPage() {
+  const { user, users } = useCurrentUser()
   const [scope, setScope] = useState('today')
-  const { data = [], isLoading, isError, error, refetch } = tasks.useList({ scope })
+  const [showAllUsers, setShowAllUsers] = useState(false)
+
+  const listParams = useMemo(
+    () => ({ scope, all_users: showAllUsers }),
+    [scope, showAllUsers],
+  )
+
+  const { data = [], isLoading, isError, error, refetch } = tasks.useList(listParams)
   const create = tasks.useCreate()
   const update = tasks.useUpdate()
   const remove = tasks.useRemove()
@@ -21,6 +32,11 @@ export default function TasksPage() {
   const [due, setDue] = useState(todayISO())
   const [formError, setFormError] = useState(null)
   const listBusy = update.isPending || remove.isPending
+
+  const userNameByChat = useMemo(
+    () => Object.fromEntries(users.map((u) => [u.chat_id, u.name])),
+    [users],
+  )
 
   const submit = (e) => {
     e.preventDefault()
@@ -37,25 +53,41 @@ export default function TasksPage() {
   }
   const overdue = (t) => !t.done && t.due_date && t.due_date < todayISO()
 
+  const taskMeta = (t) => {
+    const parts = []
+    if (overdue(t)) parts.push('Просрочено')
+    if (showAllUsers && t.owner_chat_id && t.owner_chat_id !== user?.chat_id) {
+      parts.push(userNameByChat[t.owner_chat_id] ?? 'Семья')
+    }
+    return parts.length ? parts.join(' · ') : null
+  }
+
   return (
     <>
       <PageHead title="Список дел" hint="Что нужно сделать">
-        <div className="tabs" role="tablist" aria-label="Фильтр дел">
-          {SCOPES.map((s) => (
-            <button
-              key={s.id}
-              type="button"
-              role="tab"
-              id={`tab-tasks-${s.id}`}
-              aria-selected={scope === s.id}
-              aria-controls={PANEL_ID}
-              className={`tab ${scope === s.id ? 'tab--on' : ''}`}
-              onClick={() => setScope(s.id)}
-            >
-              {s.label}
-            </button>
-          ))}
-        </div>
+        <PageToolbar>
+          <div className="tabs" role="tablist" aria-label="Фильтр дел">
+            {SCOPES.map((s) => (
+              <button
+                key={s.id}
+                type="button"
+                role="tab"
+                id={`tab-tasks-${s.id}`}
+                aria-selected={scope === s.id}
+                aria-controls={PANEL_ID}
+                className={`tab ${scope === s.id ? 'tab--on' : ''}`}
+                onClick={() => setScope(s.id)}
+              >
+                {s.label}
+              </button>
+            ))}
+          </div>
+          <FamilyScopeToggle
+            id="tasks-all-users"
+            showAllUsers={showAllUsers}
+            onChange={setShowAllUsers}
+          />
+        </PageToolbar>
       </PageHead>
 
       <form className="form" onSubmit={submit} noValidate>
@@ -88,19 +120,22 @@ export default function TasksPage() {
         <Empty>{scope === 'today' ? 'На сегодня дел нет.' : 'Дел пока нет.'}</Empty>
       ) : (
         <ul id={PANEL_ID} className="list" role="tabpanel" aria-labelledby={`tab-tasks-${scope}`}>
-          {data.map((t) => (
-            <Row
-              key={t.id}
-              checked={t.done}
-              title={t.title}
-              meta={overdue(t) ? 'Просрочено' : null}
-              {...(overdue(t) ? { metaClassName: 'row__meta--warn' } : {})}
-              aside={t.due_date ? shortDate(t.due_date) : 'без срока'}
-              busy={listBusy}
-              onToggle={() => update.mutate({ id: t.id, done: !t.done })}
-              onDelete={() => remove.mutate(t.id)}
-            />
-          ))}
+          {data.map((t) => {
+            const meta = taskMeta(t)
+            return (
+              <Row
+                key={t.id}
+                checked={t.done}
+                title={t.title}
+                meta={meta}
+                {...(overdue(t) ? { metaClassName: 'row__meta--warn' } : {})}
+                aside={t.due_date ? shortDate(t.due_date) : 'без срока'}
+                busy={listBusy}
+                onToggle={() => update.mutate({ id: t.id, done: !t.done })}
+                onDelete={() => remove.mutate(t.id)}
+              />
+            )
+          })}
         </ul>
       )}
     </>

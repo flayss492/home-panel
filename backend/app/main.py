@@ -29,6 +29,26 @@ async def lifespan(_: FastAPI):
                 "CREATE INDEX IF NOT EXISTS ix_events_owner_chat_id ON events (owner_chat_id)"
             )
         )
+        conn.execute(
+            text(
+                "ALTER TABLE tasks ADD COLUMN IF NOT EXISTS owner_chat_id VARCHAR(32)"
+            )
+        )
+        conn.execute(
+            text(
+                "CREATE INDEX IF NOT EXISTS ix_tasks_owner_chat_id ON tasks (owner_chat_id)"
+            )
+        )
+        conn.execute(
+            text(
+                "ALTER TABLE expenses ADD COLUMN IF NOT EXISTS owner_chat_id VARCHAR(32)"
+            )
+        )
+        conn.execute(
+            text(
+                "CREATE INDEX IF NOT EXISTS ix_expenses_owner_chat_id ON expenses (owner_chat_id)"
+            )
+        )
     yield
 
 

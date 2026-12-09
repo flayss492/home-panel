@@ -28,3 +28,32 @@ export function summarize(items) {
   const cats = Object.entries(byCat).sort((a, b) => b[1] - a[1])
   return { total, cats }
 }
+
+export function expensesInCategory(items, category) {
+  return items.filter((e) => e.category === category)
+}
+
+/** Дни по возрастанию: { day, total, byUser: { chatId: sum } } */
+export function dailySpendByUser(items) {
+  const byDay = {}
+  for (const e of items) {
+    const day = e.spent_at
+    if (!byDay[day]) byDay[day] = { total: 0, byUser: {} }
+    const amount = Number(e.amount)
+    byDay[day].total += amount
+    const uid = e.owner_chat_id || 'unknown'
+    byDay[day].byUser[uid] = (byDay[day].byUser[uid] || 0) + amount
+  }
+  return Object.entries(byDay)
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(([day, data]) => ({ day, ...data }))
+}
+
+export function sumByUser(items) {
+  const out = {}
+  for (const e of items) {
+    const uid = e.owner_chat_id || 'unknown'
+    out[uid] = (out[uid] || 0) + Number(e.amount)
+  }
+  return out
+}

@@ -43,4 +43,5 @@ class ExpenseRead(BaseModel):
     amount: Decimal
     category: str
     spent_at: date
+    owner_chat_id: str | None = None
     created_at: datetime

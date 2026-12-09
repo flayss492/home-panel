@@ -7,7 +7,7 @@ from sqlalchemy.orm import Session
 
 from app.core import crud
 from app.core.database import get_db
-from app.core.deps import current_user
+from app.core.deps import CurrentUser, current_user
 from app.modules.tasks.models import Task
 from app.modules.tasks.schemas import TaskCreate, TaskRead, TaskUpdate
 
@@ -16,10 +16,14 @@ router = APIRouter(prefix="/api/tasks", tags=["Список дел"], dependenci
 
 @router.get("", response_model=list[TaskRead])
 def list_tasks(
-    scope: Literal["today", "all"] = Query("all"),
+    user: CurrentUser,
     db: Session = Depends(get_db),
+    scope: Literal["today", "all"] = Query("all"),
+    all_users: bool = Query(False, description="Показать дела всей семьи"),
 ):
     q = select(Task)
+    if not all_users:
+        q = q.where(Task.owner_chat_id == user.chat_id)
     if scope == "today":
         today = date.today()
         # дела на сегодня + невыполненные просроченные
@@ -31,8 +35,14 @@ def list_tasks(
 
 
 @router.post("", response_model=TaskRead, status_code=201)
-def create_task(data: TaskCreate, db: Session = Depends(get_db)):
-    return crud.create(db, Task, data)
+def create_task(data: TaskCreate, user: CurrentUser, db: Session = Depends(get_db)):
+    payload = data.model_dump()
+    payload["owner_chat_id"] = user.chat_id
+    obj = Task(**payload)
+    db.add(obj)
+    db.commit()
+    db.refresh(obj)
+    return obj
 
 
 @router.patch("/{task_id}", response_model=TaskRead)
