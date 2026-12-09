@@ -1,7 +1,6 @@
 import { useState } from 'react'
 import { Alignment, Fit, Layout, useRive } from '@rive-app/react-canvas'
-
-import puppyRiv from '../../../public/puppy.riv?url'
+import puppyRivUrl from '../../assets/puppy.riv?url'
 
 /** В .riv только State Machine — без stateMachine autoplay не запускает сцену. */
 const PET_STATE_MACHINE = 'State Machine 1'
@@ -10,7 +9,7 @@ export default function PuppyRive() {
   const [failed, setFailed] = useState(false)
 
   const { RiveComponent } = useRive({
-    src: puppyRiv,
+    src: puppyRivUrl,
     stateMachines: PET_STATE_MACHINE,
     autoplay: true,
     layout: new Layout({

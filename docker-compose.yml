@@ -2,6 +2,7 @@ services:
   db:
     image: postgres:16
     restart: unless-stopped
+    container_name: db
     env_file:
       - backend/.env
     ports:
@@ -18,6 +19,7 @@ services:
     build:
       context: ./backend
     restart: unless-stopped
+    container_name: backend
     environment:
       POSTGRES_HOST: db
     volumes:
@@ -34,6 +36,7 @@ services:
       args:
         VITE_API_URL: ""
     restart: unless-stopped
+    container_name: frontend
     ports:
       - "8080:80"
     depends_on:

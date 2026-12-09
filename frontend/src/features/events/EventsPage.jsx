@@ -2,6 +2,8 @@ import { useMemo, useState } from 'react'
 import { format, startOfMonth, endOfMonth } from 'date-fns'
 import { ru } from 'date-fns/locale'
 import { Plus } from 'lucide-react'
+import Toggle from '../../components/ui/Toggle'
+import { useCurrentUser } from '../../hooks/useCurrentUser'
 import { events } from './api'
 import EventsCalendar, { dayEventsFor } from './EventsCalendar'
 import { EVENT_COLORS, eventColorCss } from './eventColors'
@@ -42,8 +44,15 @@ function ColorPicker({ value, onChange }) {
 }
 
 export default function EventsPage() {
+  const { user, users } = useCurrentUser()
   const [month, setMonth] = useState(() => startOfMonth(new Date()))
   const [selectedDay, setSelectedDay] = useState(() => new Date())
+  const [showAllUsers, setShowAllUsers] = useState(false)
+
+  const userNameByChat = useMemo(
+    () => Object.fromEntries(users.map((u) => [u.chat_id, u.name])),
+    [users],
+  )
 
   const range = useMemo(() => {
     const start = startOfMonth(month)
@@ -51,8 +60,9 @@ export default function EventsPage() {
     return {
       from_date: format(start, 'yyyy-MM-dd'),
       to_date: format(end, 'yyyy-MM-dd'),
+      all_users: showAllUsers,
     }
-  }, [month])
+  }, [month, showAllUsers])
 
   const { data: monthEvents = [], isLoading, isError, error, refetch } = events.useList(range)
   const create = events.useCreate()
@@ -94,7 +104,18 @@ export default function EventsPage() {
 
   return (
     <div className="events-page">
-      <PageHead title="События" hint="Календарь семьи — нажмите на день, чтобы добавить план" />
+      <PageHead
+        title="События"
+        hint="Календарь семьи — нажмите на день, чтобы добавить план"
+      >
+        <Toggle
+          id="events-all-users"
+          checked={showAllUsers}
+          onChange={setShowAllUsers}
+          label="Вся семья"
+          hint={showAllUsers ? 'События всех' : 'Только ваши'}
+        />
+      </PageHead>
 
       {isLoading ? (
         <Loading>Загружаем календарь…</Loading>
@@ -162,6 +183,9 @@ export default function EventsPage() {
                       <span className="events-side__meta">
                         {timeLabel(ev.starts_at)}
                         {ev.location ? ` · ${ev.location}` : ''}
+                        {showAllUsers && ev.owner_chat_id && ev.owner_chat_id !== user?.chat_id
+                          ? ` · ${userNameByChat[ev.owner_chat_id] ?? 'Семья'}`
+                          : ''}
                       </span>
                     </div>
                     <button

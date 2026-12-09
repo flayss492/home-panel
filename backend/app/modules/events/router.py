@@ -6,7 +6,7 @@ from sqlalchemy.orm import Session
 
 from app.core import crud
 from app.core.database import get_db
-from app.core.deps import current_user
+from app.core.deps import CurrentUser, current_user
 from app.modules.events.models import Event
 from app.modules.events.schemas import EventCreate, EventRead, EventUpdate
 
@@ -15,12 +15,16 @@ router = APIRouter(prefix="/api/events", tags=["События"], dependencies=[
 
 @router.get("", response_model=list[EventRead])
 def list_events(
+    user: CurrentUser,
+    db: Session = Depends(get_db),
     upcoming: bool | None = Query(None),
     from_date: date | None = Query(None),
     to_date: date | None = Query(None),
-    db: Session = Depends(get_db),
+    all_users: bool = Query(False, description="Показать события всей семьи"),
 ):
     q = select(Event)
+    if not all_users:
+        q = q.where(Event.owner_chat_id == user.chat_id)
     if from_date is not None and to_date is not None:
         start = datetime.combine(from_date, time.min)
         end = datetime.combine(to_date, time.max)
@@ -31,8 +35,14 @@ def list_events(
 
 
 @router.post("", response_model=EventRead, status_code=201)
-def create_event(data: EventCreate, db: Session = Depends(get_db)):
-    return crud.create(db, Event, data)
+def create_event(data: EventCreate, user: CurrentUser, db: Session = Depends(get_db)):
+    payload = data.model_dump()
+    payload["owner_chat_id"] = user.chat_id
+    obj = Event(**payload)
+    db.add(obj)
+    db.commit()
+    db.refresh(obj)
+    return obj
 
 
 @router.patch("/{event_id}", response_model=EventRead)

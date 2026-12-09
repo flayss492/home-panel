@@ -83,4 +83,5 @@ class EventUpdate(BaseModel):
 class EventRead(EventCreate):
     model_config = ConfigDict(from_attributes=True)
     id: int
+    owner_chat_id: str | None = None
     created_at: datetime

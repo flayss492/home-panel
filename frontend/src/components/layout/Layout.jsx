@@ -1,5 +1,15 @@
 import { NavLink, Outlet } from 'react-router-dom'
-import { CalendarDays, CheckSquare, Home, PawPrint, ShoppingBasket, Wallet } from 'lucide-react'
+import {
+  BookOpen,
+  CalendarDays,
+  CheckSquare,
+  Cloud,
+  CreditCard,
+  Home,
+  PawPrint,
+  ShoppingBasket,
+  Wallet,
+} from 'lucide-react'
 import MoscowClock from '../MoscowClock'
 import { useCurrentUser } from '../../hooks/useCurrentUser'
 import { useShoppingInboxSync } from '../../features/shopping/useShoppingInboxSync'
@@ -13,6 +23,9 @@ const NAV = [
   { to: '/tasks', label: 'Список дел', tabLabel: 'Дела', icon: CheckSquare },
   { to: '/events', label: 'События', tabLabel: 'События', icon: CalendarDays },
   { to: '/pets', label: 'Домашний питомец', tabLabel: 'Питомец', icon: PawPrint },
+  { to: '/discount-cards', label: 'Скидочные карты', tabLabel: 'Карты', icon: CreditCard },
+  { to: '/recipes', label: 'Рецепты', tabLabel: 'Рецепты', icon: BookOpen },
+  { to: '/cloud-files', label: 'Облачные файлы', tabLabel: 'Файлы', icon: Cloud },
 ]
 
 function NavItems({ variant }) {
@@ -55,8 +68,10 @@ export default function Layout() {
         <main id="main" className="content content--mobile" tabIndex={-1}>
           <Outlet />
         </main>
-        <nav className="tabbar" aria-label="Разделы">
-          <NavItems variant="tab" />
+        <nav className="tabbar tabbar--scroll" aria-label="Разделы">
+          <div className="tabbar__track">
+            <NavItems variant="tab" />
+          </div>
         </nav>
       </div>
     )

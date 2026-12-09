@@ -7,6 +7,7 @@ from starlette.middleware.sessions import SessionMiddleware
 from app.core.config import settings
 from app.core.cross_site import BlockCrossSiteWritesMiddleware
 from app.core.database import Base, engine
+from sqlalchemy import text
 from app.modules import routers
 
 
@@ -17,6 +18,17 @@ async def lifespan(_: FastAPI):
             "Задайте TELEGRAM_BOT_TOKEN и SESSION_SECRET в .env (без них API закрыт)"
         )
     Base.metadata.create_all(bind=engine)
+    with engine.begin() as conn:
+        conn.execute(
+            text(
+                "ALTER TABLE events ADD COLUMN IF NOT EXISTS owner_chat_id VARCHAR(32)"
+            )
+        )
+        conn.execute(
+            text(
+                "CREATE INDEX IF NOT EXISTS ix_events_owner_chat_id ON events (owner_chat_id)"
+            )
+        )
     yield
 
 
