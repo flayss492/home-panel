@@ -13,6 +13,17 @@ export const money = (n) => {
   }).format(num)
 }
 
+/** Компактная сумма для узких карточек (без копеек). */
+export const moneyCompact = (n) => {
+  const num = Number(n)
+  if (!Number.isFinite(num)) return '—'
+  return new Intl.NumberFormat('ru-RU', {
+    style: 'currency',
+    currency: CURRENCY,
+    maximumFractionDigits: 0,
+  }).format(num)
+}
+
 export const toDate = (v) => {
   if (v == null || v === '') return null
   try {

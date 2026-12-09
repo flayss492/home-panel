@@ -458,7 +458,7 @@ input::placeholder, textarea::placeholder {
 
 .priority-now__grid {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(132px, 1fr));
   gap: var(--space-3);
 }
 
@@ -482,11 +482,14 @@ input::placeholder, textarea::placeholder {
 }
 
 .priority-stat__value {
-  font-size: clamp(28px, 4vw, 36px);
+  font-size: clamp(22px, 3.5vw, 32px);
   font-weight: 700;
   letter-spacing: -0.03em;
-  line-height: 1.1;
+  line-height: 1.15;
   font-variant-numeric: tabular-nums;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .priority-stat__label {
@@ -506,10 +509,15 @@ input::placeholder, textarea::placeholder {
   overflow: hidden;
 }
 
+.priority-stat--pet .priority-stat__value { color: #e8a87c; }
 .priority-stat--task .priority-stat__value { color: var(--c-task); }
 .priority-stat--shop .priority-stat__value { color: var(--c-shop); }
 .priority-stat--event .priority-stat__value { color: var(--c-event); }
-.priority-stat--money .priority-stat__value { color: var(--c-money); }
+.priority-stat--money .priority-stat__value {
+  color: var(--c-money);
+  font-size: clamp(16px, 2.8vw, 24px);
+  white-space: nowrap;
+}
 
 .grid {
   display: grid;

@@ -58,6 +58,95 @@ export function formatSlotFeeding(slot) {
   return `${slot.time} · ${Math.round(Number(slot.grams))} г`
 }
 
+/** Минуты до времени HH:mm сегодня (отрицательные — уже прошло). */
+export function minutesUntilTime(timeStr, now = new Date()) {
+  if (!timeStr || !/^\d{1,2}:\d{2}$/.test(timeStr)) return null
+  const [h, m] = timeStr.split(':').map(Number)
+  const at = new Date(now)
+  at.setHours(h, m, 0, 0)
+  return (at.getTime() - now.getTime()) / 60_000
+}
+
+function nearestByTime(slots) {
+  const pending = (slots ?? []).filter((s) => s && !s.done && s.time)
+  if (!pending.length) return null
+
+  const now = new Date()
+  const upcoming = pending
+    .map((slot) => ({ slot, mins: minutesUntilTime(slot.time, now) }))
+    .filter((x) => x.mins != null && x.mins >= 0)
+    .sort((a, b) => a.mins - b.mins)
+
+  if (upcoming.length) {
+    return { time: upcoming[0].slot.time, slot: upcoming[0].slot, overdue: false }
+  }
+
+  const overdue = pending
+    .map((slot) => ({ slot, mins: minutesUntilTime(slot.time, now) }))
+    .filter((x) => x.mins != null && x.mins < 0)
+    .sort((a, b) => b.mins - a.mins)
+
+  if (overdue.length) {
+    return { time: overdue[0].slot.time, slot: overdue[0].slot, overdue: true }
+  }
+
+  return null
+}
+
+function nearestProcedure(proceduresToday) {
+  const pending = (proceduresToday ?? []).filter((p) => p && !p.done && p.time)
+  if (!pending.length) return null
+
+  const hit = nearestByTime(pending.map((p) => ({ ...p, done: false })))
+  if (!hit) return null
+  const proc = pending.find((p) => p.time === hit.time) ?? hit.slot
+  return {
+    time: proc.time,
+    title: proc.title,
+    procedure: proc,
+    overdue: hit.overdue,
+  }
+}
+
+/**
+ * Ближайшее дело по питомцу: сначала кормление, затем прогулка, затем процедура.
+ */
+export function pickNextPetCare(home) {
+  if (!home) return null
+
+  const feeding = nearestByTime(home.feeding_slots)
+  if (feeding) {
+    return {
+      kind: 'feeding',
+      time: feeding.time,
+      overdue: feeding.overdue,
+      hint: formatSlotFeeding(feeding.slot),
+    }
+  }
+
+  const walk = nearestByTime(home.walk_slots)
+  if (walk) {
+    return {
+      kind: 'walk',
+      time: walk.time,
+      overdue: walk.overdue,
+      hint: formatSlotWalk(walk.slot),
+    }
+  }
+
+  const procedure = nearestProcedure(home.procedures_today)
+  if (procedure) {
+    return {
+      kind: 'procedure',
+      time: procedure.time,
+      overdue: procedure.overdue,
+      hint: procedure.title,
+    }
+  }
+
+  return null
+}
+
 export function procedureWeekdaysLabel(proc) {
   if (proc.schedule_type === 'daily') return 'Каждый день'
   const days = (proc.weekdays ?? [])

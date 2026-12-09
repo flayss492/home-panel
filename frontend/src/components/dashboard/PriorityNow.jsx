@@ -1,9 +1,11 @@
 import { Link } from 'react-router-dom'
-import { dayLabel, money, timeLabel } from '../../lib/format'
+import { dayLabel, moneyCompact, timeLabel } from '../../lib/format'
 import { tasks } from '../../features/tasks/api'
 import { shopping } from '../../features/shopping/api'
 import { events } from '../../features/events/api'
 import { expenses, summarize } from '../../features/expenses/api'
+import { ACTIVITY_CATEGORIES, PET_DISPLAY_NAME, petHome } from '../../features/pets/api'
+import { pickNextPetCare } from '../../features/pets/petSchedule'
 
 function tasksTodayLabel(n) {
   const mod10 = n % 10
@@ -18,8 +20,10 @@ export default function PriorityNow() {
   const shoppingQ = shopping.useOpenItems()
   const eventsQ = events.useList({ upcoming: true })
   const expensesQ = expenses.useList({ days: 30 })
+  const petQ = petHome.useHome()
 
-  const loading = tasksQ.isLoading || shoppingQ.isLoading || eventsQ.isLoading || expensesQ.isLoading
+  const loading =
+    tasksQ.isLoading || shoppingQ.isLoading || eventsQ.isLoading || expensesQ.isLoading || petQ.isLoading
   const error = tasksQ.isError || shoppingQ.isError || eventsQ.isError || expensesQ.isError
 
   const todayTasks = tasksQ.data ?? []
@@ -27,12 +31,14 @@ export default function PriorityNow() {
   const openShopping = shoppingQ.data ?? []
   const nextEvent = (eventsQ.data ?? [])[0]
   const expenseSummary = summarize(expensesQ.data ?? [])
+  const petNext = pickNextPetCare(petQ.data)
 
   const retry = () => {
     tasksQ.refetch()
     shoppingQ.refetch()
     eventsQ.refetch()
     expensesQ.refetch()
+    petQ.refetch()
   }
 
   return (
@@ -55,6 +61,27 @@ export default function PriorityNow() {
         </div>
       ) : (
         <div className="priority-now__grid">
+          <Link to="/pets" className="priority-stat priority-stat--pet">
+            {petNext ? (
+              <>
+                <span className="priority-stat__value">{petNext.time}</span>
+                <span className="priority-stat__label">
+                  {ACTIVITY_CATEGORIES[petNext.kind] ?? 'Питомец'}
+                  {petNext.overdue ? ' · пора' : ''}
+                </span>
+                <span className="priority-stat__hint">
+                  {PET_DISPLAY_NAME}: {petNext.hint}
+                </span>
+              </>
+            ) : (
+              <>
+                <span className="priority-stat__value">✓</span>
+                <span className="priority-stat__label">{PET_DISPLAY_NAME}</span>
+                <span className="priority-stat__hint">План на сегодня выполнен</span>
+              </>
+            )}
+          </Link>
+
           <Link to="/tasks" className="priority-stat priority-stat--task">
             <span className="priority-stat__value">{openTasks.length}</span>
             <span className="priority-stat__label">{tasksTodayLabel(openTasks.length)}</span>
@@ -84,7 +111,7 @@ export default function PriorityNow() {
           </Link>
 
           <Link to="/expenses" className="priority-stat priority-stat--money">
-            <span className="priority-stat__value">{money(expenseSummary.total)}</span>
+            <span className="priority-stat__value">{moneyCompact(expenseSummary.total)}</span>
             <span className="priority-stat__label">за 30 дней</span>
             <span className="priority-stat__hint">Расходы семьи</span>
           </Link>
