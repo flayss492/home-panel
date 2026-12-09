@@ -2392,12 +2392,15 @@ input::placeholder, textarea::placeholder {
     max(var(--space-4), var(--app-safe-bottom)) max(var(--space-4), var(--app-safe-left));
   background: rgba(8, 10, 14, 0.72);
   backdrop-filter: blur(6px);
+  overflow: hidden;
 }
 
 .pet-modal__panel {
   width: min(440px, 100%);
+  max-width: 100%;
   max-height: min(calc(var(--app-viewport-min-h) * 0.9), 720px);
-  overflow: auto;
+  overflow-x: hidden;
+  overflow-y: auto;
   padding: var(--space-5);
   border-radius: var(--radius-lg);
   border: 1px solid var(--border-strong);
@@ -2422,24 +2425,31 @@ input::placeholder, textarea::placeholder {
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
+  min-width: 0;
 }
 
 .pet-modal__row {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   gap: var(--space-3);
+  min-width: 0;
 }
 
 .pet-field {
   display: flex;
   flex-direction: column;
   gap: 6px;
+  min-width: 0;
   font-size: 13px;
   color: var(--text-secondary);
 }
 
 .pet-field input,
-.pet-field textarea {
+.pet-field textarea,
+.pet-field select {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
   padding: 10px 12px;
   border-radius: var(--radius);
   border: 1px solid var(--border);
@@ -2512,6 +2522,8 @@ input::placeholder, textarea::placeholder {
 }
 
 .pet-settings-section {
+  min-width: 0;
+  max-width: 100%;
   padding-top: var(--space-2);
   border-top: 1px solid var(--border);
 }
@@ -2552,13 +2564,21 @@ input::placeholder, textarea::placeholder {
   display: flex;
   flex-direction: column;
   gap: 8px;
+  min-width: 0;
 }
 
 .pet-slot-editor li {
   display: grid;
-  grid-template-columns: 28px 1fr 88px;
+  grid-template-columns: 28px minmax(0, 1fr) minmax(0, 5.25rem);
   gap: 8px;
   align-items: center;
+  min-width: 0;
+}
+
+.pet-slot-editor input {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
 }
 
 .pet-slot-editor__num {
@@ -2578,6 +2598,7 @@ input::placeholder, textarea::placeholder {
   display: flex;
   flex-direction: column;
   gap: 10px;
+  min-width: 0;
 }
 
 .pet-proc-editor__card {
@@ -2588,6 +2609,21 @@ input::placeholder, textarea::placeholder {
   display: flex;
   flex-direction: column;
   gap: 8px;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.pet-proc-editor__card > textarea {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+}
+
+.pet-proc-editor__head input {
+  flex: 1 1 auto;
+  width: auto;
+  max-width: 100%;
+  min-width: 0;
 }
 
 .pet-proc-editor__head {
@@ -2602,9 +2638,10 @@ input::placeholder, textarea::placeholder {
 }
 
 .pet-weekdays {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 4px;
+  min-width: 0;
 }
 
 .pet-weekdays__btn {
@@ -2612,8 +2649,9 @@ input::placeholder, textarea::placeholder {
   background: var(--surface);
   color: var(--text-secondary);
   border-radius: 8px;
-  padding: 6px 10px;
-  min-width: 40px;
+  padding: 6px 2px;
+  min-width: 0;
+  width: 100%;
   font-size: 12px;
   cursor: pointer;
 }
@@ -2913,6 +2951,43 @@ input::placeholder, textarea::placeholder {
 
   .priority-stat__value {
     font-size: 32px;
+  }
+
+  .pet-modal__panel,
+  .pet-modal__panel--wide {
+    padding: var(--space-4);
+  }
+
+  .pet-modal__row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .pet-modal__actions {
+    flex-wrap: wrap;
+  }
+
+  .pet-modal__actions .btn {
+    flex: 1 1 8rem;
+  }
+
+  .pet-slot-editor li {
+    grid-template-columns: 28px minmax(0, 1fr);
+    grid-template-areas:
+      "num time"
+      "num amount";
+  }
+
+  .pet-slot-editor li > :nth-child(1) { grid-area: num; }
+  .pet-slot-editor li > :nth-child(2) { grid-area: time; }
+  .pet-slot-editor li > :nth-child(3) { grid-area: amount; }
+
+  .pet-field input,
+  .pet-field textarea,
+  .pet-field select,
+  .pet-slot-editor input,
+  .pet-proc-editor__card > textarea,
+  .pet-proc-editor__head input {
+    font-size: 16px;
   }
 }
 
