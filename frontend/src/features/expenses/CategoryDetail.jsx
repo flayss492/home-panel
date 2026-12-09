@@ -1,7 +1,10 @@
-import { ArrowLeft } from 'lucide-react'
-import { money, shortDate } from '../../lib/format'
+import { useState } from 'react'
+import { ArrowLeft, Trash2 } from 'lucide-react'
+import { format, parseISO } from 'date-fns'
+import { ru } from 'date-fns/locale'
+import { money } from '../../lib/format'
 import { userColor } from '../../lib/userColors'
-import { CATEGORIES, dailySpendByUser, sumByUser } from './api'
+import { CATEGORIES, dailySpendByUser, expensesOnDay, sumByUser } from './api'
 import DailySpendChart from './DailySpendChart'
 
 export default function CategoryDetail({
@@ -12,11 +15,19 @@ export default function CategoryDetail({
   userNameByChat,
   showAllUsers,
   onBack,
+  onDelete,
+  deleteBusy,
 }) {
+  const [selectedDay, setSelectedDay] = useState(null)
   const catTotal = items.reduce((s, e) => s + Number(e.amount), 0)
   const share = periodTotal > 0 ? Math.round((catTotal / periodTotal) * 100) : 0
   const series = dailySpendByUser(items)
   const byUser = sumByUser(items)
+  const dayItems = selectedDay ? expensesOnDay(items, selectedDay) : []
+
+  const dayTitle = selectedDay
+    ? format(parseISO(selectedDay), 'd MMMM, EEEE', { locale: ru })
+    : null
 
   return (
     <div className="cat-detail">
@@ -62,25 +73,51 @@ export default function CategoryDetail({
           series={series}
           users={users}
           userNameByChat={userNameByChat}
+          selectedDay={selectedDay}
+          onSelectDay={setSelectedDay}
         />
       ) : null}
 
-      <ul className="cat-detail__payments">
-        {items.map((e) => (
-          <li key={e.id} className="cat-detail__payment">
-            <div className="cat-detail__payment-text">
-              <strong>{e.title}</strong>
-              <span className="cat-detail__payment-meta">
-                {shortDate(e.spent_at)}
-                {showAllUsers && e.owner_chat_id
-                  ? ` · ${userNameByChat[e.owner_chat_id] ?? 'Семья'}`
-                  : ''}
-              </span>
-            </div>
-            <span className="cat-detail__payment-sum">{money(e.amount)}</span>
-          </li>
-        ))}
-      </ul>
+      {selectedDay ? (
+        <section className="cat-detail__day" aria-labelledby="cat-detail-day-title">
+          <div className="cat-detail__day-head">
+            <h4 id="cat-detail-day-title">{dayTitle}</h4>
+            <span className="cat-detail__day-sum">{money(dayItems.reduce((s, e) => s + Number(e.amount), 0))}</span>
+          </div>
+          {dayItems.length === 0 ? (
+            <p className="cat-detail__day-empty">В этот день платежей в категории нет.</p>
+          ) : (
+            <ul className="cat-detail__payments">
+              {dayItems.map((e) => (
+                <li key={e.id} className="cat-detail__payment">
+                  <div className="cat-detail__payment-text">
+                    <strong>{e.title}</strong>
+                    {showAllUsers && e.owner_chat_id ? (
+                      <span className="cat-detail__payment-meta">
+                        {userNameByChat[e.owner_chat_id] ?? 'Семья'}
+                      </span>
+                    ) : null}
+                  </div>
+                  <span className="cat-detail__payment-sum">{money(e.amount)}</span>
+                  {onDelete ? (
+                    <button
+                      type="button"
+                      className="icon-btn"
+                      aria-label="Удалить трату"
+                      disabled={deleteBusy}
+                      onClick={() => onDelete(e.id)}
+                    >
+                      <Trash2 size={16} />
+                    </button>
+                  ) : null}
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      ) : (
+        <p className="cat-detail__pick-day">Выберите день на графике, чтобы увидеть платежи.</p>
+      )}
     </div>
   )
 }

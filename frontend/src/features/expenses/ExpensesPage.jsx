@@ -6,14 +6,14 @@ import { useCurrentUser } from '../../hooks/useCurrentUser'
 import { CATEGORIES, expenses, expensesInCategory, summarize } from './api'
 import CategoryBars from './CategoryBars'
 import CategoryDetail from './CategoryDetail'
-import { Empty, FormFeedback, LoadError, Loading, PageHead, Row } from '../../components/ui/Parts'
+import { Empty, FormFeedback, LoadError, Loading, PageHead } from '../../components/ui/Parts'
 import { LIMITS } from '../../lib/limits'
-import { money, shortDate, todayISO } from '../../lib/format'
+import { money, todayISO } from '../../lib/format'
 
 const MAX_AMOUNT = 999_999_999_999.99
 
 export default function ExpensesPage() {
-  const { user, users } = useCurrentUser()
+  const { users } = useCurrentUser()
   const [period, setPeriod] = useState('month')
   const [showAllUsers, setShowAllUsers] = useState(false)
   const [selectedCategory, setSelectedCategory] = useState(null)
@@ -58,11 +58,6 @@ export default function ExpensesPage() {
         onError: (err) => setFormError(err),
       },
     )
-  }
-
-  const authorLabel = (chatId) => {
-    if (!showAllUsers || !chatId || chatId === user?.chat_id) return null
-    return userNameByChat[chatId] ?? 'Семья'
   }
 
   return (
@@ -158,46 +153,31 @@ export default function ExpensesPage() {
       ) : data.length === 0 ? (
         <Empty>{period === 'today' ? 'Сегодня трат пока нет.' : 'За месяц трат нет. Запишите первую выше.'}</Empty>
       ) : (
-        <div className="split">
-          <ul className="list">
-            {data.map((e) => {
-              const who = authorLabel(e.owner_chat_id)
-              return (
-                <Row
-                  key={e.id}
-                  title={e.title}
-                  meta={`${CATEGORIES[e.category] ?? e.category} · ${shortDate(e.spent_at)}${who ? ` · ${who}` : ''}`}
-                  aside={money(e.amount)}
-                  busy={remove.isPending}
-                  onDelete={() => remove.mutate(e.id)}
-                />
-              )
-            })}
-          </ul>
-          <div className="panel panel--exp-cats">
-            {selectedCategory ? (
-              <CategoryDetail
-                category={selectedCategory}
-                items={categoryItems}
-                periodTotal={total}
-                users={users}
-                userNameByChat={userNameByChat}
-                showAllUsers={showAllUsers}
-                onBack={() => setSelectedCategory(null)}
+        <div className="panel panel--exp-cats panel--exp-wide">
+          {selectedCategory ? (
+            <CategoryDetail
+              category={selectedCategory}
+              items={categoryItems}
+              periodTotal={total}
+              users={users}
+              userNameByChat={userNameByChat}
+              showAllUsers={showAllUsers}
+              onBack={() => setSelectedCategory(null)}
+              onDelete={(id) => remove.mutate(id)}
+              deleteBusy={remove.isPending}
+            />
+          ) : (
+            <>
+              <h3>По категориям</h3>
+              <p className="panel__hint">Выберите категорию — график по дням и платежи за выбранный день</p>
+              <CategoryBars
+                cats={cats}
+                total={total}
+                selectedKey={selectedCategory}
+                onSelect={setSelectedCategory}
               />
-            ) : (
-              <>
-                <h3>По категориям</h3>
-                <p className="panel__hint">Нажмите на категорию — график по дням и список платежей</p>
-                <CategoryBars
-                  cats={cats}
-                  total={total}
-                  selectedKey={selectedCategory}
-                  onSelect={setSelectedCategory}
-                />
-              </>
-            )}
-          </div>
+            </>
+          )}
         </div>
       )}
     </>

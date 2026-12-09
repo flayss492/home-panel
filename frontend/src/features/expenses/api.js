@@ -33,6 +33,12 @@ export function expensesInCategory(items, category) {
   return items.filter((e) => e.category === category)
 }
 
+export function expensesOnDay(items, day) {
+  return items
+    .filter((e) => e.spent_at === day)
+    .sort((a, b) => Number(b.amount) - Number(a.amount))
+}
+
 /** Дни по возрастанию: { day, total, byUser: { chatId: sum } } */
 export function dailySpendByUser(items) {
   const byDay = {}

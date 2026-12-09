@@ -1,7 +1,14 @@
 import { money, shortDate } from '../../lib/format'
 import { userColor } from '../../lib/userColors'
 
-export default function DailySpendChart({ series, users, userNameByChat, maxBarHeight = 140 }) {
+export default function DailySpendChart({
+  series,
+  users,
+  userNameByChat,
+  selectedDay,
+  onSelectDay,
+  maxBarHeight = 140,
+}) {
   if (!series.length) return null
 
   const maxDayTotal = Math.max(...series.map((d) => d.total), 1)
@@ -11,6 +18,7 @@ export default function DailySpendChart({ series, users, userNameByChat, maxBarH
 
   return (
     <div className="spend-chart">
+      <p className="spend-chart__hint">Нажмите на столбик — список платежей за день</p>
       {legendIds.length > 0 && (
         <ul className="spend-chart__legend" aria-label="Участники">
           {legendIds.map((chatId) => (
@@ -27,15 +35,23 @@ export default function DailySpendChart({ series, users, userNameByChat, maxBarH
       )}
       <div
         className="spend-chart__plot"
-        role="img"
+        role="group"
         aria-label="Сумма трат по дням"
         style={{ '--spend-chart-h': `${maxBarHeight}px` }}
       >
         {series.map((day) => {
           const barH = (day.total / maxDayTotal) * maxBarHeight
           const segments = Object.entries(day.byUser).sort((a, b) => b[1] - a[1])
+          const selected = selectedDay === day.day
           return (
-            <div key={day.day} className="spend-chart__col">
+            <button
+              key={day.day}
+              type="button"
+              className={`spend-chart__col spend-chart__col--btn${selected ? ' spend-chart__col--on' : ''}`}
+              onClick={() => onSelectDay(selected ? null : day.day)}
+              aria-pressed={selected}
+              aria-label={`${shortDate(day.day)}, ${money(day.total)}`}
+            >
               <div className="spend-chart__meta" title={money(day.total)}>
                 {money(day.total)}
               </div>
@@ -57,7 +73,7 @@ export default function DailySpendChart({ series, users, userNameByChat, maxBarH
               <time className="spend-chart__day" dateTime={day.day}>
                 {shortDate(day.day)}
               </time>
-            </div>
+            </button>
           )
         })}
       </div>
