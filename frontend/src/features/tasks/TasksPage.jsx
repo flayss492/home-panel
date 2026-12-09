@@ -80,7 +80,7 @@ export default function TasksPage() {
 
   return (
     <>
-      <PageHead title="Список дел" hint="Что нужно сделать">
+      <PageHead title="Список дел" hint="На сегодня. В полночь список очищается">
         <PageToolbar>
           <div className="tabs" role="tablist" aria-label="Фильтр дел">
             {SCOPES.map((s) => (
@@ -130,6 +130,7 @@ export default function TasksPage() {
           time={dueTime}
           onTimeChange={setDueTime}
           disabled={create.isPending}
+          showEveryone
         />
         <button className="btn" type="submit" disabled={create.isPending || !title.trim()}>
           <Plus size={16} /> {create.isPending ? 'Добавляем…' : 'Добавить'}
@@ -176,6 +177,7 @@ export default function TasksPage() {
                     onTimeChange={(due_time) => update.mutate({ id: t.id, due_time })}
                     disabled={listBusy || !t.due_date}
                     hint={t.due_date ? null : 'Укажите срок, чтобы включить напоминание'}
+                    showEveryone
                   />
                 }
               />

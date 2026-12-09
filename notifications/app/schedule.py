@@ -10,6 +10,8 @@ from zoneinfo import ZoneInfo
 MSK = ZoneInfo("Europe/Moscow")
 UTC = ZoneInfo("UTC")
 
+OVERDUE_STEP = timedelta(minutes=30)
+
 LEADS: dict[str, tuple[timedelta, timedelta]] = {
     "24h": (timedelta(hours=24), timedelta(hours=2)),
     "1h": (timedelta(hours=1), timedelta(minutes=30)),
@@ -40,6 +42,20 @@ class Reminder:
     when_label: str
     lead: str
     detail: str
+    chat_id: str = ""
+    task_id: str = ""
+
+
+def overdue_slot(now: datetime, occurrence: datetime) -> datetime | None:
+    """Текущие полчаса после дедлайна, до полуночи дня срока."""
+    if now < occurrence:
+        return None
+    local = occurrence.astimezone(MSK)
+    day_end = datetime(local.year, local.month, local.day, tzinfo=MSK) + timedelta(days=1)
+    if now >= day_end:
+        return None
+    steps = int((now - occurrence).total_seconds() // OVERDUE_STEP.total_seconds())
+    return occurrence + OVERDUE_STEP * steps
 
 
 def lead_is_due(now: datetime, occurrence: datetime, lead: str) -> bool:
@@ -125,6 +141,8 @@ def reminders_for_flags(
     detail: str,
     flags: dict,
     always: tuple[str, ...] | None = None,
+    chat_id: str = "",
+    task_id: str = "",
 ) -> list[Reminder]:
     found: list[Reminder] = []
     for lead in _selected_leads(flags, always=always):
@@ -138,6 +156,8 @@ def reminders_for_flags(
                 when_label=format_when(occurrence),
                 lead=lead,
                 detail=detail,
+                chat_id=chat_id,
+                task_id=task_id,
             )
         )
     return found

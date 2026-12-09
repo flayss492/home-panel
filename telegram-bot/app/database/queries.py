@@ -45,6 +45,20 @@ async def get_expenses(
     )
 
 
+async def complete_task(task_id: int) -> str:
+    pool = get_pool()
+    row = await pool.fetchrow("SELECT done FROM tasks WHERE id = $1", task_id)
+    if row is None:
+        return "missing"
+    if row["done"]:
+        return "already"
+    await pool.execute(
+        "UPDATE tasks SET done = TRUE WHERE id = $1 AND done = FALSE",
+        task_id,
+    )
+    return "ok"
+
+
 async def get_user_expenses(start: date, end_exclusive: date):
     return await get_pool().fetch(
         """

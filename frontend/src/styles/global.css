@@ -1368,6 +1368,12 @@ input::placeholder, textarea::placeholder {
   background: transparent;
 }
 
+.notify-fields__audience {
+  margin: 0;
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
 .form .notify-fields__switch input,
 .form .notify-fields__lead input,
 .events-form .notify-fields__switch input,

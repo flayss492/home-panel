@@ -107,6 +107,7 @@ export default function EventsPage() {
         notify_24h: f.notify_24h,
         notify_1h: f.notify_1h,
         notify_5m: f.notify_5m,
+        notify_all: f.notify_all,
       },
       {
         onSuccess: () => setF((prev) => ({ ...prev, title: '', location: '', ...emptyNotify() })),
@@ -179,6 +180,7 @@ export default function EventsPage() {
                 value={f}
                 onChange={(next) => setF((prev) => ({ ...prev, ...next }))}
                 disabled={create.isPending}
+                showEveryone
               />
               <button className="btn" type="submit" disabled={create.isPending || !f.title.trim()}>
                 <Plus size={16} /> {create.isPending ? 'Добавляем…' : 'Добавить'}
@@ -222,6 +224,7 @@ export default function EventsPage() {
                         value={ev}
                         onChange={(next) => update.mutate({ id: ev.id, ...next })}
                         disabled={update.isPending || remove.isPending}
+                        showEveryone
                       />
                     </div>
                   </li>

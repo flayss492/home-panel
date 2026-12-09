@@ -11,6 +11,7 @@ class TaskCreate(BaseModel):
     notify_24h: bool = False
     notify_1h: bool = False
     notify_5m: bool = False
+    notify_all: bool = False
 
     @field_validator("title")
     @classmethod
@@ -30,6 +31,7 @@ class TaskUpdate(BaseModel):
     notify_24h: bool | None = None
     notify_1h: bool | None = None
     notify_5m: bool | None = None
+    notify_all: bool | None = None
 
     @field_validator("title")
     @classmethod

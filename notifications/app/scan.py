@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import logging
 from datetime import datetime, timedelta
 
 import psycopg2
@@ -14,12 +15,17 @@ from app.schedule import (
     UTC,
     Reminder,
     at_msk,
+    dedupe_key,
     event_occurrence,
+    format_when,
     msk_day_bounds_utc_naive,
+    overdue_slot,
     procedure_on,
     reminders_for_flags,
     task_occurrence,
 )
+
+log = logging.getLogger("notifier")
 
 
 SCHEMA = """
@@ -79,8 +85,38 @@ def _rows(conn, sql: str, params: tuple) -> list[dict]:
         return [dict(row) for row in cur.fetchall()]
 
 
+def target_chat(notify_all: bool, owner_chat_id: str | None) -> str:
+    """Общий чат, если «уведомить всех», иначе личка владельца."""
+    if notify_all:
+        return settings.notify_chat_id
+    owner = (owner_chat_id or "").strip()
+    return owner or settings.notify_chat_id
+
+
+def purge_tasks(conn, now: datetime | None = None) -> None:
+    """В полночь по Москве список дел обнуляется: вчерашние не переносятся."""
+    now = now or datetime.now(MSK)
+    today = now.date()
+    start = datetime(today.year, today.month, today.day, tzinfo=MSK)
+    cutoff = start.astimezone(UTC).replace(tzinfo=None)
+    with conn.cursor() as cur:
+        cur.execute(
+            """
+            DELETE FROM tasks
+            WHERE (due_date IS NOT NULL AND due_date < %s)
+               OR (due_date IS NULL AND created_at < %s)
+            """,
+            (today, cutoff),
+        )
+        removed = cur.rowcount
+    conn.commit()
+    if removed:
+        log.info("сброшено дел: %s", removed)
+
+
 def collect(conn, now: datetime | None = None) -> list[Reminder]:
     now = now or datetime.now(MSK)
+    purge_tasks(conn, now)
     today = now.date()
     reminders: list[Reminder] = []
     reminders.extend(_tasks(conn, now, today))
@@ -93,7 +129,8 @@ def _tasks(conn, now: datetime, today) -> list[Reminder]:
     rows = _rows(
         conn,
         """
-        SELECT id, title, due_date, due_time, notify_enabled, notify_24h, notify_1h, notify_5m
+        SELECT id, title, due_date, due_time, owner_chat_id,
+               notify_enabled, notify_24h, notify_1h, notify_5m, notify_all
         FROM tasks
         WHERE notify_enabled = TRUE
           AND done = FALSE
@@ -105,15 +142,36 @@ def _tasks(conn, now: datetime, today) -> list[Reminder]:
     found: list[Reminder] = []
     for row in rows:
         occurrence = task_occurrence(row["due_date"], row["due_time"])
+        task_id = str(row["id"])
+        chat_id = target_chat(bool(row.get("notify_all")), row.get("owner_chat_id"))
         found.extend(
             reminders_for_flags(
                 now=now,
                 occurrence=occurrence,
                 kind="task",
-                ident=str(row["id"]),
+                ident=task_id,
                 title=row["title"],
                 detail="",
                 flags=row,
+                chat_id=chat_id,
+                task_id=task_id,
+            )
+        )
+        if row.get("due_time") is None:
+            continue
+        slot = overdue_slot(now, occurrence)
+        if slot is None:
+            continue
+        found.append(
+            Reminder(
+                dedupe_key=dedupe_key("task", task_id, "late", slot),
+                kind="task",
+                title=row["title"],
+                when_label=format_when(occurrence),
+                lead="late",
+                detail="",
+                chat_id=chat_id,
+                task_id=task_id,
             )
         )
     return found
@@ -124,7 +182,8 @@ def _events(conn, now: datetime) -> list[Reminder]:
     rows = _rows(
         conn,
         """
-        SELECT id, title, starts_at, location, notify_enabled, notify_24h, notify_1h, notify_5m
+        SELECT id, title, starts_at, location, owner_chat_id,
+               notify_enabled, notify_24h, notify_1h, notify_5m, notify_all
         FROM events
         WHERE notify_enabled = TRUE
           AND starts_at > %s
@@ -145,6 +204,7 @@ def _events(conn, now: datetime) -> list[Reminder]:
                 title=row["title"],
                 detail=location,
                 flags=row,
+                chat_id=target_chat(bool(row.get("notify_all")), row.get("owner_chat_id")),
             )
         )
     return found

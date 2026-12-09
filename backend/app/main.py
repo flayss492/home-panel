@@ -79,6 +79,8 @@ async def lifespan(_: FastAPI):
             "ALTER TABLE events ADD COLUMN IF NOT EXISTS notify_24h BOOLEAN NOT NULL DEFAULT FALSE",
             "ALTER TABLE events ADD COLUMN IF NOT EXISTS notify_1h BOOLEAN NOT NULL DEFAULT FALSE",
             "ALTER TABLE events ADD COLUMN IF NOT EXISTS notify_5m BOOLEAN NOT NULL DEFAULT FALSE",
+            "ALTER TABLE tasks ADD COLUMN IF NOT EXISTS notify_all BOOLEAN NOT NULL DEFAULT TRUE",
+            "ALTER TABLE events ADD COLUMN IF NOT EXISTS notify_all BOOLEAN NOT NULL DEFAULT TRUE",
         ):
             conn.execute(text(statement))
     yield

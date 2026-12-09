@@ -10,18 +10,21 @@ log = logging.getLogger(__name__)
 
 
 def deliver(reminder: Reminder) -> None:
-    if not settings.notify_chat_id:
+    chat_id = (reminder.chat_id or "").strip() or settings.notify_chat_id
+    if not chat_id:
         raise RuntimeError("NOTIFY_CHAT_ID не задан")
     if not settings.notify_token:
         raise RuntimeError("NOTIFY_TOKEN не задан")
     payload = {
-        "chat_id": settings.notify_chat_id,
+        "chat_id": chat_id,
         "kind": reminder.kind,
         "title": reminder.title,
         "when_label": reminder.when_label,
         "lead": reminder.lead,
         "detail": reminder.detail,
     }
+    if reminder.task_id:
+        payload["task_id"] = reminder.task_id
     request = urllib.request.Request(
         settings.bot_notify_url,
         data=json.dumps(payload, ensure_ascii=False).encode(),

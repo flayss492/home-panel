@@ -19,7 +19,8 @@ from app.handlers import (
     reports,
     calendar,
     shopping,
-    discount_cards
+    discount_cards,
+    tasks,
 )
 
 from app.utils.access import AccessMiddleware
@@ -58,6 +59,7 @@ async def main():
     dp.include_router(calendar.router)
     dp.include_router(shopping.router)
     dp.include_router(discount_cards.router)
+    dp.include_router(tasks.router)
 
     runner = web.AppRunner(create_notify_app(bot))
     await runner.setup()

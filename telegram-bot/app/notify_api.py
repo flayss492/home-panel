@@ -8,6 +8,7 @@ import re
 from aiohttp import web
 from aiogram import Bot
 from aiogram.exceptions import TelegramAPIError
+from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup
 
 from app.config import NOTIFY_TOKEN
 
@@ -27,6 +28,7 @@ _LEAD_LABELS = {
     "24h": "за 24 часа",
     "1h": "за час",
     "5m": "за 5 минут",
+    "late": "ещё не сделано",
 }
 
 
@@ -61,15 +63,41 @@ def _text_field(data: dict, name: str, limit: int, required: bool = True) -> str
     return text[:limit]
 
 
-def render_notification(data: dict) -> tuple[int, str]:
+def _task_id(data: dict) -> str | None:
+    raw = data.get("task_id")
+    if raw is None or raw == "":
+        return None
+    if isinstance(raw, bool):
+        raise ValueError("task_id")
+    if isinstance(raw, int):
+        text = str(raw)
+    elif isinstance(raw, str) and raw.strip().isdigit():
+        text = str(int(raw.strip()))
+    else:
+        raise ValueError("task_id")
+    if text == "0":
+        raise ValueError("task_id")
+    return text
+
+
+def task_done_keyboard(task_id: str) -> InlineKeyboardMarkup:
+    return InlineKeyboardMarkup(
+        inline_keyboard=[
+            [InlineKeyboardButton(text="Дело выполнено", callback_data=f"taskdone:{task_id}")]
+        ]
+    )
+
+
+def render_notification(data: dict) -> tuple[int, str, InlineKeyboardMarkup | None]:
     chat_id = _chat_id(data.get("chat_id"))
     if data.get("kind") == "digest":
-        return chat_id, _text_field(data, "text", 4000)
+        return chat_id, _text_field(data, "text", 4000), None
     kind = _text_field(data, "kind", 32)
-    lead = _text_field(data, "lead", 8)
+    lead = _text_field(data, "lead", 16)
     title = _text_field(data, "title", 200)
     when_label = _text_field(data, "when_label", 80)
     detail = _text_field(data, "detail", 300, required=False)
+    task_id = _task_id(data) if kind == "task" else None
 
     kind_label = _KIND_LABELS.get(kind, "Напоминание")
     lead_label = _LEAD_LABELS.get(lead, lead)
@@ -80,7 +108,10 @@ def render_notification(data: dict) -> tuple[int, str]:
     if detail:
         lines.append(html.escape(detail))
     lines.append(f"Когда: {html.escape(when_label)}")
-    return chat_id, "\n".join(lines)
+    if lead == "late":
+        lines.append("Напомню снова через 30 минут, пока дело не выполнено.")
+    keyboard = task_done_keyboard(task_id) if task_id else None
+    return chat_id, "\n".join(lines), keyboard
 
 
 async def send_notification(request: web.Request) -> web.Response:
@@ -93,13 +124,13 @@ async def send_notification(request: web.Request) -> web.Response:
     if not isinstance(data, dict):
         return web.json_response({"detail": "invalid json"}, status=400)
     try:
-        chat_id, text = render_notification(data)
+        chat_id, text, keyboard = render_notification(data)
     except ValueError as exc:
         return web.json_response({"detail": f"invalid {exc}"}, status=400)
 
     bot: Bot = request.app["bot"]
     try:
-        await bot.send_message(chat_id=chat_id, text=text)
+        await bot.send_message(chat_id=chat_id, text=text, reply_markup=keyboard)
     except TelegramAPIError:
         log.exception("telegram send failed chat_id=%s kind=%s", chat_id, data.get("kind"))
         return web.json_response({"detail": "telegram"}, status=502)

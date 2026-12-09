@@ -1,8 +1,9 @@
-from datetime import date
+from datetime import datetime
 from typing import Literal
+from zoneinfo import ZoneInfo
 
 from fastapi import APIRouter, Depends, Query
-from sqlalchemy import and_, or_, select
+from sqlalchemy import and_, delete, or_, select
 from sqlalchemy.orm import Session
 
 from app.core import crud
@@ -13,6 +14,26 @@ from app.modules.tasks.schemas import TaskCreate, TaskRead, TaskUpdate
 
 router = APIRouter(prefix="/api/tasks", tags=["Список дел"], dependencies=[Depends(current_user)])
 
+MSK = ZoneInfo("Europe/Moscow")
+UTC = ZoneInfo("UTC")
+
+
+def purge_stale_tasks(db: Session, now: datetime | None = None) -> None:
+    """Дела прошлого дня не переносятся: в полночь по Москве список пустой."""
+    now = now or datetime.now(MSK)
+    today = now.date()
+    start = datetime(today.year, today.month, today.day, tzinfo=MSK)
+    cutoff = start.astimezone(UTC).replace(tzinfo=None)
+    db.execute(
+        delete(Task).where(
+            or_(
+                and_(Task.due_date.is_not(None), Task.due_date < today),
+                and_(Task.due_date.is_(None), Task.created_at < cutoff),
+            )
+        )
+    )
+    db.commit()
+
 
 @router.get("", response_model=list[TaskRead])
 def list_tasks(
@@ -21,15 +42,13 @@ def list_tasks(
     scope: Literal["today", "all"] = Query("all"),
     all_users: bool = Query(False, description="Показать дела всей семьи"),
 ):
+    purge_stale_tasks(db)
+    today = datetime.now(MSK).date()
     q = select(Task)
     if not all_users:
         q = q.where(Task.owner_chat_id == user.chat_id)
     if scope == "today":
-        today = date.today()
-        # дела на сегодня + невыполненные просроченные
-        q = q.where(
-            or_(Task.due_date == today, and_(Task.due_date < today, Task.done.is_(False)))
-        )
+        q = q.where(Task.due_date == today)
     q = q.order_by(Task.done, Task.due_date.nulls_last(), Task.id.desc())
     return db.scalars(q).all()
 
