@@ -11,6 +11,7 @@ from aiogram.fsm.context import FSMContext
 from app.database.models import telegram_chat_id
 from app.keyboards.calendar import get_calendar
 from app.states.expense import ExpenseState
+from app.utils.pets import today_msk
 from app.utils.reports import send_report
 
 
@@ -63,7 +64,7 @@ async def calendar_handler(
 
     selected_date = date(year, month, day)
 
-    if selected_date > date.today():
+    if selected_date > today_msk():
         await callback.answer(
             "Нельзя выбрать будущую дату.",
             show_alert=True
@@ -107,7 +108,7 @@ async def calendar_handler(
             ExpenseState.waiting_period_end
         )
 
-        today = date.today()
+        today = today_msk()
 
         await callback.message.edit_text(
             f"✅ Начало периода: "

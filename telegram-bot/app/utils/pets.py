@@ -43,6 +43,11 @@ def now_msk() -> datetime:
     return datetime.now(MSK)
 
 
+def today_msk() -> date:
+    """Календарная дата по Москве (траты и inline-календарь бота)."""
+    return now_msk().date()
+
+
 def clock_label(iso_value: str) -> str:
     moment = datetime.fromisoformat(iso_value)
     if moment.tzinfo is None:

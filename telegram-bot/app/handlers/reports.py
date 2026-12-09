@@ -12,6 +12,7 @@ from aiogram.fsm.context import FSMContext
 
 from app.database.models import telegram_chat_id
 from app.keyboards.calendar import get_calendar
+from app.utils.pets import today_msk
 from app.utils.reports import send_report
 from app.states.expense import ExpenseState
 
@@ -107,7 +108,7 @@ async def report_scope_handler(
     if report_type == "month":
         await state.clear()
 
-        today = date.today()
+        today = today_msk()
         start = today - timedelta(days=30)
         end_exclusive = today + timedelta(days=1)
 
@@ -131,7 +132,7 @@ async def report_scope_handler(
         ExpenseState.waiting_period_start
     )
 
-    today = date.today()
+    today = today_msk()
 
     await callback.message.edit_text(
         "📅 <b>Выберите начало периода:</b>\n\n"

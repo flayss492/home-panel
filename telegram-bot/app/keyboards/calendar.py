@@ -1,10 +1,12 @@
-from datetime import date
 import calendar
+from datetime import date
 
 from aiogram.types import (
     InlineKeyboardMarkup,
     InlineKeyboardButton
 )
+
+from app.utils.pets import today_msk
 
 
 MONTHS = [
@@ -16,7 +18,7 @@ MONTHS = [
 
 
 def get_calendar(year: int, month: int):
-    today = date.today()
+    today = today_msk()
 
     days_count = calendar.monthrange(year, month)[1]
     first_weekday = date(year, month, 1).weekday()

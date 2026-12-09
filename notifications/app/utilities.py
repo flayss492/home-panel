@@ -6,9 +6,9 @@
 и хотя бы одна строка воды больше нуля. Ноль в строке допустим, если расход
 тоже ноль. Уже записанный месяц не перезаписываем. Чужой формат пропускаем.
 
-10-го числа лист скачивается целиком. Если счёт прошлого месяца ещё не готов,
-проверка повторяется раз в час, пока он не появится. После уведомления слежка
-за этим месяцем останавливается.
+С 10-го числа в 09:00 по Москве лист скачивается целиком. Если счёт прошлого
+месяца ещё не готов, проверка повторяется раз в час, пока он не появится.
+После уведомления слежка за этим месяцем останавливается.
 """
 
 from __future__ import annotations
@@ -36,6 +36,16 @@ SHEET_NAME = re.compile(r"^(\d{2})\.(\d{2})$")
 WATCH_EVERY = timedelta(hours=1)
 BOOTSTRAP_RETRY = timedelta(minutes=15)
 NOTIFY_RETRY = timedelta(minutes=10)
+WATCH_START_HOUR = 9
+
+
+def watch_active(now: datetime) -> bool:
+    """Мониторинг прошлого месяца: с 10-го числа 09:00 МСК до уведомления."""
+    if now.day > 10:
+        return True
+    if now.day == 10:
+        return now.hour >= WATCH_START_HOUR
+    return False
 
 # Строки как в выгрузке xlsx без заголовка: Excel-строка N → индекс N-1.
 TARIFF_LABELS = ("ХВ", "ГВ", "водоотведение", "электричество", "интернет")
@@ -470,7 +480,7 @@ def sync_utilities(conn, now: datetime | None = None) -> None:
     state = _load_state(conn)
     existing = _bill_row(conn, target)
     already_notified = existing is not None and existing[1] is not None
-    need_watch = now.day >= 10 and not already_notified
+    need_watch = watch_active(now) and not already_notified
 
     if _fetch_due(state, now, target, need_watch):
         watched = target if need_watch else state.fetch_target
@@ -483,7 +493,7 @@ def sync_utilities(conn, now: datetime | None = None) -> None:
             _save_fetch(conn, now, bootstrapped=None, fetch_target=watched)
         existing = _bill_row(conn, target)
         already_notified = existing is not None and existing[1] is not None
-        need_watch = now.day >= 10 and not already_notified
+        need_watch = watch_active(now) and not already_notified
 
     if not need_watch or existing is None:
         return

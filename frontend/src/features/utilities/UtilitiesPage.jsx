@@ -21,7 +21,7 @@ export default function UtilitiesPage() {
     <>
       <PageHead
         title="Коммунальные платежи"
-        hint="Счета из таблицы. Новый месяц проверяется с 10-го числа."
+        hint="Счета из таблицы. Новый месяц проверяется с 10-го числа в 09:00 МСК."
       >
         {bills.length > 0 && selected ? (
           <label className="util-month">

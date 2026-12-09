@@ -20,6 +20,7 @@ from app.states.expense import ExpenseState
 from app.database.models import telegram_chat_id
 from app.database.queries import add_expense
 from app.utils.amounts import parse_amount, format_amount
+from app.utils.pets import today_msk
 
 
 router = Router()
@@ -62,7 +63,7 @@ async def category_handler(
         ExpenseState.waiting_expense_date
     )
 
-    today = date.today()
+    today = today_msk()
 
     today_keyboard = ReplyKeyboardMarkup(
         keyboard=[
@@ -97,7 +98,7 @@ async def today_expense_handler(
     message: Message,
     state: FSMContext
 ):
-    selected_date = date.today()
+    selected_date = today_msk()
 
     await state.update_data(
         expense_date=selected_date.isoformat()
