@@ -2,21 +2,13 @@
 import logging
 import uuid
 
-from pathlib import Path
-
 from aiogram import Router, F
 from aiogram.filters import Command
 from aiogram.fsm.context import FSMContext
 from aiogram.types import Message, CallbackQuery, FSInputFile
-from aiogram.exceptions import TelegramBadRequest
-
 from app.config import DISCOUNT_CARDS_DIR
 from app.states.discount_cards import DiscountCardState
-from app.database.discount_queries import (
-    get_discount_cards,
-    get_discount_card,
-    save_discount_card,
-)
+from app.utils.hub_discount_cards import list_cards, upload_card, cached_photo_path
 from app.keyboards.discount_cards import get_discount_cards_keyboard
 
 
@@ -77,9 +69,8 @@ async def discount_card_photo_handler(
 
     CARDS_DIR.mkdir(parents=True, exist_ok=True)
 
-    filename = f"{message.from_user.id}_{uuid.uuid4().hex}.jpg"
+    filename = f"upload_{message.from_user.id}_{uuid.uuid4().hex}.jpg"
     file_path = CARDS_DIR / filename
-    relative_path = f"discount_cards/{filename}"
 
     try:
         photo = message.photo[-1]
@@ -90,20 +81,11 @@ async def discount_card_photo_handler(
             destination=file_path
         )
 
-        old_path = await save_discount_card(
+        await upload_card(
             user_id=message.from_user.id,
             shop_name=shop_name,
-            photo_path=relative_path
+            image_path=file_path,
         )
-
-        # Если для этого магазина уже была карта,
-        # удаляем старый файл после успешного сохранения новой записи.
-        if old_path and old_path != relative_path:
-            old_file = DISCOUNT_CARDS_DIR.parent / old_path
-            try:
-                old_file.unlink(missing_ok=True)
-            except OSError:
-                logging.exception("Не удалось удалить старую фотографию карты")
 
         await state.clear()
 
@@ -113,10 +95,11 @@ async def discount_card_photo_handler(
 
     except Exception:
         logging.exception("Ошибка сохранения скидочной карты")
-        file_path.unlink(missing_ok=True)
         await message.answer(
             "Не удалось сохранить фотографию. Попробуй отправить её ещё раз."
         )
+    finally:
+        file_path.unlink(missing_ok=True)
 
 
 @router.message(DiscountCardState.waiting_photo)
@@ -133,7 +116,12 @@ async def discount_cards_handler(
 ):
     await state.clear()
 
-    cards = await get_discount_cards(message.from_user.id)
+    try:
+        cards = await list_cards(message.from_user.id)
+    except Exception:
+        logging.exception("Не удалось загрузить список карт из хаба")
+        await message.answer("Сейчас не получается открыть карты. Попробуй позже.")
+        return
 
     if not cards:
         await message.answer(
@@ -151,23 +139,27 @@ async def discount_cards_handler(
 @router.callback_query(F.data.startswith("discount:view:"))
 async def discount_card_view_handler(callback: CallbackQuery):
     card_id = int(callback.data.split(":")[2])
+    user_id = callback.from_user.id
 
-    card = await get_discount_card(
-        card_id=card_id,
-        user_id=callback.from_user.id
-    )
+    try:
+        cards = await list_cards(user_id)
+    except Exception:
+        logging.exception("Не удалось проверить карту в хабе")
+        await callback.answer("Сервис карт недоступен.", show_alert=True)
+        return
 
-    if not card:
+    shop_name = next((name for cid, name in cards if cid == card_id), None)
+    if not shop_name:
         await callback.answer(
             "Карта не найдена.",
             show_alert=True
         )
         return
 
-    shop_name, relative_path = card
-    photo_path = DISCOUNT_CARDS_DIR.parent / relative_path
-
-    if not photo_path.is_file():
+    try:
+        photo_path = await cached_photo_path(user_id, card_id)
+    except Exception:
+        logging.exception("Не удалось загрузить фото карты %s", card_id)
         await callback.answer(
             "Фотография карты не найдена.",
             show_alert=True

@@ -1,5 +1,9 @@
+from pathlib import Path
+
 from pydantic_settings import BaseSettings, SettingsConfigDict
 from sqlalchemy.engine import URL
+
+_BACKEND_ROOT = Path(__file__).resolve().parent.parent.parent
 
 
 class Settings(BaseSettings):
@@ -16,6 +20,13 @@ class Settings(BaseSettings):
     telegram_bot_token: str = ""
     session_secret: str = ""
     session_https_only: bool = False
+    discount_cards_data_dir: str = ""
+
+    @property
+    def discount_cards_dir(self) -> Path:
+        raw = (self.discount_cards_data_dir or "").strip()
+        base = Path(raw) if raw else _BACKEND_ROOT / "data" / "discount_cards"
+        return base
 
     @property
     def database_url(self) -> URL:

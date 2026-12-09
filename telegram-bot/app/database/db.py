@@ -35,17 +35,6 @@ CREATE TABLE IF NOT EXISTS shopping_messages (
     is_pinned BOOLEAN NOT NULL DEFAULT FALSE,
     UNIQUE (list_id, user_id, chat_id)
 );
-
-CREATE TABLE IF NOT EXISTS discount_cards (
-    id BIGSERIAL PRIMARY KEY,
-    user_id BIGINT NOT NULL,
-    shop_name TEXT NOT NULL,
-    photo_path TEXT NOT NULL,
-    created_at TIMESTAMPTZ NOT NULL
-);
-
-CREATE UNIQUE INDEX IF NOT EXISTS idx_discount_cards_user_shop
-    ON discount_cards (user_id, LOWER(shop_name));
 """
 
 

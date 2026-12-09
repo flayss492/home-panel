@@ -22,8 +22,10 @@ services:
     container_name: backend
     environment:
       POSTGRES_HOST: db
+      DISCOUNT_CARDS_DATA_DIR: /app/data/discount_cards
     volumes:
       - ./backend/.env:/app/.env:ro
+      - backend-discount-cards:/app/data/discount_cards
     ports:
       - "8000:8000"
     depends_on:
@@ -49,9 +51,14 @@ services:
     container_name: bot
     env_file:
       - telegram-bot/.env
+    environment:
+      HUB_API_URL: http://backend:8000
     volumes:
       - telegram-bot-data:/app/data
+    depends_on:
+      - backend
 
 volumes:
   pgdata:
   telegram-bot-data:
+  backend-discount-cards:

@@ -19,7 +19,7 @@ Telegram-бот для учёта личных расходов.
 - `app/database/` — инициализация БД и SQL-запросы.
 - `app/states/` — FSM-состояния.
 - `app/utils/` — вспомогательная логика.
-- `data/` — файлы бота (скидочные карты и т.п.).
+- `data/` — локальный кеш бота (фото скидочных карт с API хаба).
 - `.env` — локальные секреты и настройки.
 
 ## Architecture Rules
@@ -37,7 +37,7 @@ Telegram-бот для учёта личных расходов.
 
 ## Database
 
-Общая PostgreSQL с backend (`familyhub`). Схему трат и покупок создаёт backend; бот дополняет только свои таблицы (`users`, `shopping_messages`, `discount_cards`).
+Общая PostgreSQL с backend (`familyhub`). Схему трат, покупок и скидочных карт создаёт backend; бот дополняет только свои таблицы (`users`, `shopping_messages`).
 
 Описание общих таблиц — `app/database/models.py`.
 
@@ -72,7 +72,7 @@ pip install -r requirements.txt
 
 - `BOT_TOKEN` — токен Telegram-бота.
 - `POSTGRES_HOST`, `POSTGRES_PORT`, `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD` — как у backend.
-- `HUB_API_URL` — URL backend для WebSocket-уведомлений (в Docker: `http://backend:8000`). `BOT_TOKEN` должен совпадать с `TELEGRAM_BOT_TOKEN` в backend.
+- `HUB_API_URL` — URL backend для API и WebSocket-уведомлений (в Docker: `http://backend:8000`). `BOT_TOKEN` должен совпадать с `TELEGRAM_BOT_TOKEN` в backend.
 - `ALLOWED_USERS` — список разрешённых Telegram ID.
 - `PROXY_HOST` — адрес SOCKS5-прокси.
 - `PROXY_PORT` — порт прокси.
