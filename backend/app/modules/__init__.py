@@ -7,6 +7,7 @@ from app.modules.tasks.router import router as tasks_router
 from app.modules.users.router import router as users_router
 from app.modules.pets.router import router as pets_router
 from app.modules.discount_cards.router import router as discount_cards_router
+from app.modules.expenses.internal import router as expense_digest_router
 
 # импорт моделей нужен, чтобы Base.metadata знала про все таблицы
 from app.modules.events import models as _e  # noqa: F401
@@ -25,4 +26,5 @@ routers = [
     events_router,
     pets_router,
     discount_cards_router,
+    expense_digest_router,
 ]

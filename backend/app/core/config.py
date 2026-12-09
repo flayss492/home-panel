@@ -21,6 +21,11 @@ class Settings(BaseSettings):
     session_secret: str = ""
     session_https_only: bool = False
     discount_cards_data_dir: str = ""
+    api_key: str = ""
+    notify_token: str = ""
+    bot_notify_url: str = "http://localhost:8081/notify"
+    llm_base_url: str = "https://foundation-models.api.cloud.ru/v1"
+    llm_model: str = "deepseek-ai/DeepSeek-V4.1-Flash-1017"
 
     @property
     def discount_cards_dir(self) -> Path:

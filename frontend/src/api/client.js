@@ -24,10 +24,10 @@ async function parseErrorMessage(res) {
   return text
 }
 
-async function request(method, path, { params, body } = {}) {
+async function request(method, path, { params, body, timeout } = {}) {
   const qs = params ? '?' + new URLSearchParams(params) : ''
   const controller = new AbortController()
-  const timer = setTimeout(() => controller.abort(), TIMEOUT_MS)
+  const timer = setTimeout(() => controller.abort(), timeout ?? TIMEOUT_MS)
   let res
   try {
     const headers = {}
@@ -58,7 +58,7 @@ async function request(method, path, { params, body } = {}) {
 
 export const api = {
   get: (path, params) => request('GET', path, { params }),
-  post: (path, body) => request('POST', path, { body }),
+  post: (path, body, options) => request('POST', path, { body, ...options }),
   patch: (path, body) => request('PATCH', path, { body }),
   delete: (path) => request('DELETE', path),
 }

@@ -1,12 +1,13 @@
 from datetime import date, timedelta
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.core import crud
 from app.core.database import get_db
 from app.core.deps import CurrentUser, current_user
+from app.modules.expenses.analytics import AnalyticsError, run_personal
 from app.modules.expenses.models import Expense
 from app.modules.expenses.schemas import ExpenseCreate, ExpenseRead, ExpenseUpdate
 
@@ -31,6 +32,15 @@ def list_expenses(
         q = q.where(Expense.spent_at >= since)
     q = q.order_by(Expense.spent_at.desc(), Expense.id.desc())
     return db.scalars(q).all()
+
+
+@router.post("/analyze")
+def analyze_my_expenses(user: CurrentUser, db: Session = Depends(get_db)):
+    try:
+        run_personal(db, user.chat_id)
+    except AnalyticsError as exc:
+        raise HTTPException(status_code=exc.status, detail=str(exc)) from exc
+    return {"status": "sent"}
 
 
 @router.post("", response_model=ExpenseRead, status_code=201)

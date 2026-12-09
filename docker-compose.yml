@@ -23,6 +23,7 @@ services:
     environment:
       POSTGRES_HOST: db
       DISCOUNT_CARDS_DATA_DIR: /app/data/discount_cards
+      BOT_NOTIFY_URL: http://bot:8081/notify
     volumes:
       - ./backend/.env:/app/.env:ro
       - backend-discount-cards:/app/data/discount_cards
@@ -69,9 +70,12 @@ services:
     environment:
       POSTGRES_HOST: db
       BOT_NOTIFY_URL: http://bot:8081/notify
+      HUB_API_URL: http://backend:8000
     depends_on:
       db:
         condition: service_healthy
+      backend:
+        condition: service_started
       bot:
         condition: service_started
 

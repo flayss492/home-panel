@@ -17,6 +17,7 @@ class Settings:
     notify_chat_id = os.getenv("NOTIFY_CHAT_ID", "").strip()
     notify_token = os.getenv("NOTIFY_TOKEN", "").strip()
     bot_notify_url = os.getenv("BOT_NOTIFY_URL", "http://bot:8081/notify").strip()
+    hub_api_url = os.getenv("HUB_API_URL", "http://backend:8000").strip().rstrip("/")
     poll_interval_seconds = _int("POLL_INTERVAL_SECONDS", 20)
 
 

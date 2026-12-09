@@ -1,5 +1,7 @@
 import { useMemo, useState } from 'react'
-import { Plus } from 'lucide-react'
+import { useMutation } from '@tanstack/react-query'
+import { Plus, Sparkles } from 'lucide-react'
+import { api } from '../../api/client'
 import FamilyScopeToggle from '../../components/ui/FamilyScopeToggle'
 import PageToolbar from '../../components/ui/PageToolbar'
 import { useCurrentUser } from '../../hooks/useCurrentUser'
@@ -31,6 +33,11 @@ export default function ExpensesPage() {
   const remove = expenses.useRemove()
   const [f, setF] = useState({ title: '', amount: '', category: 'groceries', spent_at: todayISO() })
   const [formError, setFormError] = useState(null)
+  const [analyzeNote, setAnalyzeNote] = useState(null)
+  const analyze = useMutation({
+    mutationFn: () => api.post('/api/expenses/analyze', undefined, { timeout: 150_000 }),
+    onSuccess: () => setAnalyzeNote('Разбор отправлен в личные сообщения бота.'),
+  })
   const set = (k) => (e) => setF({ ...f, [k]: e.target.value })
   const { total, cats } = summarize(data)
 
@@ -145,6 +152,27 @@ export default function ExpensesPage() {
         </button>
       </form>
       <FormFeedback error={formError} />
+
+      <div className="exp-analyze">
+        <button
+          type="button"
+          className="btn btn--ghost"
+          aria-describedby="expenses-analyze-hint"
+          disabled={analyze.isPending}
+          onClick={() => {
+            setAnalyzeNote(null)
+            analyze.mutate()
+          }}
+        >
+          <Sparkles size={16} />
+          {analyze.isPending ? 'Готовим разбор…' : 'AI-разбор моих трат'}
+        </button>
+        <p className="panel__hint" id="expenses-analyze-hint">
+          Последние 30 дней против предыдущих 30. Сообщение придёт в личные сообщения бота.
+        </p>
+        {analyzeNote && !analyze.isError ? <p className="panel__hint exp-analyze__note">{analyzeNote}</p> : null}
+        <FormFeedback error={analyze.error} />
+      </div>
 
       {isLoading ? (
         <Loading>Загружаем траты…</Loading>
