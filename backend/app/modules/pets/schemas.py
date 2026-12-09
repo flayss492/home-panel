@@ -93,6 +93,10 @@ class PetProcedure(BaseModel):
     schedule_type: Literal["daily", "weekly"] = "daily"
     weekdays: list[int] = Field(default_factory=list)
     time: str = "09:00"
+    notify_enabled: bool = False
+    notify_24h: bool = False
+    notify_1h: bool = False
+    notify_5m: bool = False
 
 
 class PetProcedureToday(PetProcedure):
@@ -137,6 +141,10 @@ class PetProcedureInput(BaseModel):
     schedule_type: Literal["daily", "weekly"] = "daily"
     weekdays: list[int] = Field(default_factory=list)
     time: str = "09:00"
+    notify_enabled: bool = False
+    notify_24h: bool = False
+    notify_1h: bool = False
+    notify_5m: bool = False
 
 
 class PetHomeUpdate(BaseModel):

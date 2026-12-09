@@ -19,6 +19,8 @@ POSTGRES_SSL = os.getenv("POSTGRES_SSL")
 
 BOT_TOKEN = os.getenv("BOT_TOKEN", "")
 HUB_API_URL = os.getenv("HUB_API_URL", "http://localhost:8000").rstrip("/")
+NOTIFY_HTTP_PORT = int(os.getenv("NOTIFY_HTTP_PORT", "8081"))
+NOTIFY_TOKEN = os.getenv("NOTIFY_TOKEN", "")
 
 ALLOWED_USERS = {
     int(user_id.strip())

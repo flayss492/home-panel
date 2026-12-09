@@ -4,6 +4,7 @@ import FamilyScopeToggle from '../../components/ui/FamilyScopeToggle'
 import PageToolbar from '../../components/ui/PageToolbar'
 import { useCurrentUser } from '../../hooks/useCurrentUser'
 import { tasks } from './api'
+import NotifyFields, { clockValue, emptyNotify } from '../../components/ui/NotifyFields'
 import { Empty, FormFeedback, LoadError, Loading, PageHead, Row } from '../../components/ui/Parts'
 import { LIMITS } from '../../lib/limits'
 import { shortDate, todayISO } from '../../lib/format'
@@ -30,6 +31,8 @@ export default function TasksPage() {
   const remove = tasks.useRemove()
   const [title, setTitle] = useState('')
   const [due, setDue] = useState(todayISO())
+  const [dueTime, setDueTime] = useState('09:00')
+  const [notify, setNotify] = useState(emptyNotify)
   const [formError, setFormError] = useState(null)
   const listBusy = update.isPending || remove.isPending
 
@@ -42,11 +45,24 @@ export default function TasksPage() {
     e.preventDefault()
     const trimmed = title.trim()
     if (!trimmed) return
+    if (notify.notify_enabled && !due) {
+      setFormError(new Error('Укажите срок, чтобы прислать напоминание.'))
+      return
+    }
     setFormError(null)
     create.mutate(
-      { title: trimmed, due_date: due || null },
       {
-        onSuccess: () => setTitle(''),
+        title: trimmed,
+        due_date: due || null,
+        due_time: notify.notify_enabled ? dueTime || '09:00' : null,
+        ...notify,
+      },
+      {
+        onSuccess: () => {
+          setTitle('')
+          setNotify(emptyNotify())
+          setDueTime('09:00')
+        },
         onError: (err) => setFormError(err),
       },
     )
@@ -106,6 +122,15 @@ export default function TasksPage() {
           onChange={(e) => setDue(e.target.value)}
           aria-label="Срок"
         />
+        <NotifyFields
+          id="task-create-notify"
+          value={notify}
+          onChange={setNotify}
+          showTime
+          time={dueTime}
+          onTimeChange={setDueTime}
+          disabled={create.isPending}
+        />
         <button className="btn" type="submit" disabled={create.isPending || !title.trim()}>
           <Plus size={16} /> {create.isPending ? 'Добавляем…' : 'Добавить'}
         </button>
@@ -133,6 +158,26 @@ export default function TasksPage() {
                 busy={listBusy}
                 onToggle={() => update.mutate({ id: t.id, done: !t.done })}
                 onDelete={() => remove.mutate(t.id)}
+                footer={
+                  <NotifyFields
+                    id={`task-notify-${t.id}`}
+                    value={t}
+                    onChange={(next) =>
+                      update.mutate({
+                        id: t.id,
+                        ...next,
+                        ...(next.notify_enabled && !t.notify_enabled
+                          ? { due_time: clockValue(t.due_time) }
+                          : {}),
+                      })
+                    }
+                    showTime
+                    time={clockValue(t.due_time)}
+                    onTimeChange={(due_time) => update.mutate({ id: t.id, due_time })}
+                    disabled={listBusy || !t.due_date}
+                    hint={t.due_date ? null : 'Укажите срок, чтобы включить напоминание'}
+                  />
+                }
               />
             )
           })}

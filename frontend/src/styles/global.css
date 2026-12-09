@@ -1202,6 +1202,7 @@ input::placeholder, textarea::placeholder {
 
 .row {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 12px;
   padding: 14px 18px;
@@ -1244,6 +1245,122 @@ input::placeholder, textarea::placeholder {
 .row__text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .row__title { overflow-wrap: anywhere; font-size: 15px; }
 .row__meta { font-size: 13px; color: var(--text-secondary); }
+
+.row__footer {
+  flex: 1 0 100%;
+  padding: 0 0 2px 36px;
+}
+
+.notify-fields {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.notify-fields__switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.notify-fields__switch input {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  accent-color: var(--accent);
+}
+
+.notify-fields__hint {
+  margin: 0;
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+.notify-fields__leads {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+}
+
+.notify-fields__lead,
+.notify-fields__time {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: 1px solid var(--border);
+  background: var(--bg);
+  border-radius: 999px;
+  padding: 6px 10px;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.notify-fields__time {
+  cursor: default;
+  border-radius: 12px;
+}
+
+.notify-fields__time span {
+  color: var(--text-secondary);
+}
+
+.notify-fields__time input {
+  border: 0;
+  background: transparent;
+  padding: 0;
+  min-height: 0;
+  width: auto;
+  font-size: 13px;
+}
+
+.notify-fields__lead--on {
+  background: var(--accent-muted);
+  border-color: color-mix(in srgb, var(--accent) 45%, var(--border));
+}
+
+.notify-fields__lead input {
+  width: 14px;
+  height: 14px;
+  margin: 0;
+  accent-color: var(--accent);
+}
+
+.form .notify-fields,
+.events-form .notify-fields {
+  flex: 1 0 100%;
+}
+
+.form .notify-fields input,
+.events-form .notify-fields input {
+  flex: 0 0 auto;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  box-shadow: none;
+  background: transparent;
+}
+
+.form .notify-fields__switch input,
+.form .notify-fields__lead input,
+.events-form .notify-fields__switch input,
+.events-form .notify-fields__lead input {
+  width: 16px;
+  height: 16px;
+}
+
+.events-side__row--stack {
+  flex-wrap: wrap;
+}
+
+.events-side__notify {
+  flex: 1 0 100%;
+}
 
 .row__aside {
   font-size: 14px;

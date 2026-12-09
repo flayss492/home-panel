@@ -8,6 +8,7 @@ import { useCurrentUser } from '../../hooks/useCurrentUser'
 import { events } from './api'
 import EventsCalendar, { dayEventsFor } from './EventsCalendar'
 import { EVENT_COLORS, eventColorCss } from './eventColors'
+import NotifyFields, { emptyNotify } from '../../components/ui/NotifyFields'
 import { Empty, FormFeedback, LoadError, Loading, PageHead } from '../../components/ui/Parts'
 import { LIMITS } from '../../lib/limits'
 import { timeLabel, toDate } from '../../lib/format'
@@ -67,6 +68,7 @@ export default function EventsPage() {
 
   const { data: monthEvents = [], isLoading, isError, error, refetch } = events.useList(range)
   const create = events.useCreate()
+  const update = events.useUpdate()
   const remove = events.useRemove()
 
   const dayList = dayEventsFor(monthEvents, selectedDay)
@@ -76,6 +78,7 @@ export default function EventsPage() {
     starts_at: defaultStartsAt(new Date()),
     location: '',
     color: 'sky',
+    ...emptyNotify(),
   }))
   const [formError, setFormError] = useState(null)
 
@@ -95,9 +98,18 @@ export default function EventsPage() {
     setFormError(null)
     const starts_at = new Date(f.starts_at).toISOString()
     create.mutate(
-      { title: trimmed, starts_at, location: f.location.trim() || null, color: f.color },
       {
-        onSuccess: () => setF((prev) => ({ ...prev, title: '', location: '' })),
+        title: trimmed,
+        starts_at,
+        location: f.location.trim() || null,
+        color: f.color,
+        notify_enabled: f.notify_enabled,
+        notify_24h: f.notify_24h,
+        notify_1h: f.notify_1h,
+        notify_5m: f.notify_5m,
+      },
+      {
+        onSuccess: () => setF((prev) => ({ ...prev, title: '', location: '', ...emptyNotify() })),
         onError: (err) => setFormError(err),
       },
     )
@@ -162,6 +174,12 @@ export default function EventsPage() {
               />
               <span className="events-form__colors-label">Цвет на календаре</span>
               <ColorPicker value={f.color} onChange={(color) => setF({ ...f, color })} />
+              <NotifyFields
+                id="event-create-notify"
+                value={f}
+                onChange={(next) => setF((prev) => ({ ...prev, ...next }))}
+                disabled={create.isPending}
+              />
               <button className="btn" type="submit" disabled={create.isPending || !f.title.trim()}>
                 <Plus size={16} /> {create.isPending ? 'Добавляем…' : 'Добавить'}
               </button>
@@ -173,7 +191,7 @@ export default function EventsPage() {
             ) : (
               <ul className="events-side__list">
                 {dayList.map((ev) => (
-                  <li key={ev.id} className="events-side__row">
+                  <li key={ev.id} className="events-side__row events-side__row--stack">
                     <span
                       className="events-side__mark"
                       style={{ background: eventColorCss(ev.color) }}
@@ -193,11 +211,19 @@ export default function EventsPage() {
                       type="button"
                       className="icon-btn"
                       aria-label="Удалить событие"
-                      disabled={remove.isPending}
+                      disabled={remove.isPending || update.isPending}
                       onClick={() => remove.mutate(ev.id)}
                     >
                       ×
                     </button>
+                    <div className="events-side__notify">
+                      <NotifyFields
+                        id={`event-notify-${ev.id}`}
+                        value={ev}
+                        onChange={(next) => update.mutate({ id: ev.id, ...next })}
+                        disabled={update.isPending || remove.isPending}
+                      />
+                    </div>
                   </li>
                 ))}
               </ul>

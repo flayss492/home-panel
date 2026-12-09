@@ -1,4 +1,5 @@
 aiogram==3.22.0
+aiohttp>=3.9
 asyncpg
 python-dotenv
 aiohttp-socks

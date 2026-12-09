@@ -49,7 +49,7 @@ export function PageHead({ title, hint, children }) {
 }
 
 /** Строка списка с галочкой. Без onToggle — просто строка с удалением. */
-export function Row({ checked, onToggle, title, meta, metaClassName, aside, onDelete, busy }) {
+export function Row({ checked, onToggle, title, meta, metaClassName, aside, onDelete, busy, footer }) {
   return (
     <li className={`row ${checked ? 'row--done' : ''}`}>
       {onToggle && (
@@ -74,6 +74,7 @@ export function Row({ checked, onToggle, title, meta, metaClassName, aside, onDe
           <Trash2 size={16} />
         </button>
       )}
+      {footer ? <div className="row__footer">{footer}</div> : null}
     </li>
   )
 }

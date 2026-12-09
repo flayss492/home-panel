@@ -7,8 +7,11 @@ from aiogram.client.session.aiohttp import AiohttpSession
 from aiogram.client.default import DefaultBotProperties
 from aiogram.enums import ParseMode
 
-from app.config import BOT_TOKEN, PROXY_URL
+from aiohttp import web
+
+from app.config import BOT_TOKEN, NOTIFY_HTTP_PORT, NOTIFY_TOKEN, PROXY_URL
 from app.database.db import init_db, close_db
+from app.notify_api import create_notify_app
 
 from app.handlers import (
     start,
@@ -56,10 +59,18 @@ async def main():
     dp.include_router(shopping.router)
     dp.include_router(discount_cards.router)
 
+    runner = web.AppRunner(create_notify_app(bot))
+    await runner.setup()
+    site = web.TCPSite(runner, "0.0.0.0", NOTIFY_HTTP_PORT)
+
     try:
         await init_db()
+        await site.start()
 
         logging.info("Bot started")
+        logging.info("Notify HTTP: 0.0.0.0:%s", NOTIFY_HTTP_PORT)
+        if not NOTIFY_TOKEN:
+            logging.warning("NOTIFY_TOKEN пуст — ручка /notify будет отвечать 401")
         logging.info(
             "Proxy: %s",
             "enabled" if PROXY_URL else "disabled"
@@ -68,6 +79,7 @@ async def main():
         await dp.start_polling(bot)
 
     finally:
+        await runner.cleanup()
         await bot.session.close()
         await close_db()
 

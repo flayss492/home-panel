@@ -55,6 +55,19 @@ def dump_commands(commands: list[str]) -> str:
     return json.dumps(cleaned, ensure_ascii=False)
 
 
+def _as_bool(value: Any) -> bool:
+    return value is True or value == 1
+
+
+def _notify_flags(item: dict[str, Any]) -> dict[str, bool]:
+    return {
+        "notify_enabled": _as_bool(item.get("notify_enabled")),
+        "notify_24h": _as_bool(item.get("notify_24h")),
+        "notify_1h": _as_bool(item.get("notify_1h")),
+        "notify_5m": _as_bool(item.get("notify_5m")),
+    }
+
+
 def _normalize_time(value: str, default: str = "09:00") -> str:
     raw = (value or "").strip()
     m = _TIME_RE.match(raw)
@@ -144,6 +157,7 @@ def parse_procedures(raw: str | None) -> list[dict[str, Any]]:
                 "schedule_type": schedule_type,
                 "weekdays": weekdays,
                 "time": _normalize_time(str(item.get("time", "09:00"))),
+                **_notify_flags(item),
             }
         )
     return out
@@ -206,6 +220,7 @@ def dump_procedures(procedures: list[dict[str, Any]]) -> str:
                 "schedule_type": schedule_type,
                 "weekdays": weekdays,
                 "time": _normalize_time(str(item.get("time", "09:00"))),
+                **_notify_flags(item),
             }
         )
     return json.dumps(cleaned, ensure_ascii=False)

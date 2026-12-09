@@ -12,6 +12,10 @@ class EventCreate(BaseModel):
     location: str | None = Field(default=None, max_length=200)
     description: str | None = Field(default=None, max_length=4000)
     color: str = Field(default="sky", max_length=20)
+    notify_enabled: bool = False
+    notify_24h: bool = False
+    notify_1h: bool = False
+    notify_5m: bool = False
 
     @field_validator("color")
     @classmethod
@@ -51,6 +55,10 @@ class EventUpdate(BaseModel):
     location: str | None = Field(default=None, max_length=200)
     description: str | None = Field(default=None, max_length=4000)
     color: str | None = Field(default=None, max_length=20)
+    notify_enabled: bool | None = None
+    notify_24h: bool | None = None
+    notify_1h: bool | None = None
+    notify_5m: bool | None = None
 
     @field_validator("color")
     @classmethod

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Plus, Trash2, X } from 'lucide-react'
+import NotifyFields from '../../components/ui/NotifyFields'
 import { FormFeedback } from '../../components/ui/Parts'
 import {
   WEEKDAYS,
@@ -17,6 +18,10 @@ function newProcedure() {
     schedule_type: 'daily',
     weekdays: [0, 2, 4],
     time: '15:00',
+    notify_enabled: false,
+    notify_24h: false,
+    notify_1h: false,
+    notify_5m: false,
   }
 }
 
@@ -177,6 +182,10 @@ export default function PetSettingsModal({ open, initial, busy, onClose, onSave 
         schedule_type: p.schedule_type,
         weekdays: p.schedule_type === 'weekly' ? p.weekdays : [],
         time: p.time,
+        notify_enabled: !!p.notify_enabled,
+        notify_24h: !!p.notify_24h,
+        notify_1h: !!p.notify_1h,
+        notify_5m: !!p.notify_5m,
       })),
       commands,
     })
@@ -247,6 +256,7 @@ export default function PetSettingsModal({ open, initial, busy, onClose, onSave 
 
           <section className="pet-settings-section">
             <h3 className="pet-settings-section__title">Расписание кормлений</h3>
+            <p className="pet-settings-section__hint">Напоминание в Telegram за час и за 5 минут.</p>
             <ul className="pet-slot-editor">
               {form.feeding_schedule.map((slot, i) => (
                 <li key={i}>
@@ -272,6 +282,7 @@ export default function PetSettingsModal({ open, initial, busy, onClose, onSave 
 
           <section className="pet-settings-section">
             <h3 className="pet-settings-section__title">Расписание прогулок</h3>
+            <p className="pet-settings-section__hint">Напоминание в Telegram за час и за 5 минут.</p>
             {form.walk_schedule.length === 0 ? (
               <p className="pet-settings-section__hint">Прогулки отключены — укажите число больше нуля.</p>
             ) : (
@@ -425,6 +436,11 @@ function ProcedureCardFields({ proc, index, onChange, onToggleWeekday, onRemove 
           ))}
         </div>
       ) : null}
+      <NotifyFields
+        id={`proc-notify-${proc.id}`}
+        value={proc}
+        onChange={(next) => onChange(index, next)}
+      />
     </>
   )
 }

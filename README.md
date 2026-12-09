@@ -2,9 +2,11 @@
 
 ```
 family-hub/
-├── backend/    FastAPI + SQLAlchemy + PostgreSQL (+ Dockerfile)
-├── frontend/   React + Vite (+ Dockerfile, nginx)
-└── docker-compose.yml   Postgres / полный стек в контейнерах
+├── backend/         FastAPI + SQLAlchemy + PostgreSQL (+ Dockerfile)
+├── frontend/        React + Vite (+ Dockerfile, nginx)
+├── telegram-bot/    Telegram-бот и HTTP-ручка уведомлений
+├── notifications/   Сервис напоминаний (+ Dockerfile)
+└── docker-compose.yml
 ```
 
 ## Запуск
@@ -13,6 +15,9 @@ family-hub/
 
 ```bash
 cp backend/.env.example backend/.env
+cp notifications/.env.example notifications/.env
+# NOTIFY_TOKEN в notifications/.env и telegram-bot/.env должен совпадать
+# NOTIFY_CHAT_ID — id канала, куда бот имеет право писать
 # для фронта на :8080 добавьте в CORS_ORIGINS http://localhost:8080
 docker compose up -d --build
 ```

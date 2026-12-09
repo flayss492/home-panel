@@ -1,4 +1,4 @@
-from datetime import date, datetime
+from datetime import date, datetime, time
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
@@ -6,6 +6,11 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator
 class TaskCreate(BaseModel):
     title: str = Field(min_length=1, max_length=200)
     due_date: date | None = None
+    due_time: time | None = None
+    notify_enabled: bool = False
+    notify_24h: bool = False
+    notify_1h: bool = False
+    notify_5m: bool = False
 
     @field_validator("title")
     @classmethod
@@ -19,7 +24,12 @@ class TaskCreate(BaseModel):
 class TaskUpdate(BaseModel):
     title: str | None = Field(default=None, min_length=1, max_length=200)
     due_date: date | None = None
+    due_time: time | None = None
     done: bool | None = None
+    notify_enabled: bool | None = None
+    notify_24h: bool | None = None
+    notify_1h: bool | None = None
+    notify_5m: bool | None = None
 
     @field_validator("title")
     @classmethod
