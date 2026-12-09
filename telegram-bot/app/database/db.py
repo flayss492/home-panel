@@ -11,19 +11,9 @@ from app.config import (
 
 _pool: asyncpg.Pool | None = None
 
-
-SCHEMA = """
-CREATE TABLE IF NOT EXISTS expenses (
-    id BIGSERIAL PRIMARY KEY,
-    user_id BIGINT NOT NULL,
-    category TEXT NOT NULL,
-    amount INTEGER NOT NULL,
-    created_at TIMESTAMPTZ NOT NULL
-);
-
-CREATE INDEX IF NOT EXISTS idx_expenses_user_date
-    ON expenses(user_id, created_at);
-
+# Таблицы expenses, shopping_lists, shopping_items, shopping_list_shares
+# создаёт backend (SQLAlchemy). Здесь — только сущности бота.
+BOT_SCHEMA = """
 CREATE TABLE IF NOT EXISTS users (
     user_id BIGINT PRIMARY KEY,
     username TEXT,
@@ -35,34 +25,6 @@ CREATE UNIQUE INDEX IF NOT EXISTS idx_users_username
     ON users (LOWER(username))
     WHERE username IS NOT NULL;
 
-CREATE TABLE IF NOT EXISTS shopping_lists (
-    id BIGSERIAL PRIMARY KEY,
-    owner_id BIGINT NOT NULL,
-    status TEXT NOT NULL DEFAULT 'active',
-    created_at TIMESTAMPTZ NOT NULL,
-    completed_at TIMESTAMPTZ
-);
-
-CREATE TABLE IF NOT EXISTS shopping_items (
-    id BIGSERIAL PRIMARY KEY,
-    list_id BIGINT NOT NULL
-        REFERENCES shopping_lists(id) ON DELETE CASCADE,
-    name TEXT NOT NULL,
-    position INTEGER NOT NULL,
-    is_done BOOLEAN NOT NULL DEFAULT FALSE,
-    created_at TIMESTAMPTZ NOT NULL
-);
-
-CREATE TABLE IF NOT EXISTS shopping_list_members (
-    list_id BIGINT NOT NULL
-        REFERENCES shopping_lists(id) ON DELETE CASCADE,
-    user_id BIGINT NOT NULL
-        REFERENCES users(user_id) ON DELETE CASCADE,
-    role TEXT NOT NULL DEFAULT 'member',
-    joined_at TIMESTAMPTZ NOT NULL,
-    PRIMARY KEY (list_id, user_id)
-);
-
 CREATE TABLE IF NOT EXISTS shopping_messages (
     id BIGSERIAL PRIMARY KEY,
     list_id BIGINT NOT NULL
@@ -73,12 +35,6 @@ CREATE TABLE IF NOT EXISTS shopping_messages (
     is_pinned BOOLEAN NOT NULL DEFAULT FALSE,
     UNIQUE (list_id, user_id, chat_id)
 );
-
-CREATE INDEX IF NOT EXISTS idx_shopping_items_list
-    ON shopping_items(list_id, position);
-
-CREATE INDEX IF NOT EXISTS idx_shopping_members_user
-    ON shopping_list_members(user_id);
 
 CREATE TABLE IF NOT EXISTS discount_cards (
     id BIGSERIAL PRIMARY KEY,
@@ -114,7 +70,18 @@ async def init_db():
     )
 
     async with _pool.acquire() as conn:
-        await conn.execute(SCHEMA)
+        hub_ok = await conn.fetchval("""
+            SELECT EXISTS (
+                SELECT 1 FROM information_schema.tables
+                WHERE table_schema = 'public' AND table_name = 'expenses'
+            )
+        """)
+        if not hub_ok:
+            raise RuntimeError(
+                "Таблицы хаба не найдены. Сначала запустите backend "
+                "(он создаёт expenses, shopping_lists и др.)."
+            )
+        await conn.execute(BOT_SCHEMA)
 
 
 async def close_db():

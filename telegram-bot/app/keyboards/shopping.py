@@ -7,11 +7,11 @@ from aiogram.types import InlineKeyboardMarkup, InlineKeyboardButton
 def get_shopping_keyboard(items, list_id: int):
     buttons = []
 
-    for item_id, name, is_done, position in items:
-        if is_done:
+    for item_id, title, done, _created_at in items:
+        if done:
             continue
 
-        button_name = name
+        button_name = title
         if len(button_name) > 35:
             button_name = button_name[:32] + "..."
 
@@ -23,7 +23,7 @@ def get_shopping_keyboard(items, list_id: int):
         ])
 
     # Дополнять можно, пока список не завершён.
-    if any(not item[2] for item in items):
+    if any(not item[2] for item in items):  # done
         buttons.append([
             InlineKeyboardButton(
                 text="➕ Дополнить список",
@@ -53,9 +53,9 @@ def format_shopping_list(items, list_id: int):
         ""
     ]
 
-    for item_id, name, is_done, position in items:
-        mark = "✅" if is_done else "▫️"
-        lines.append(f"{mark} {escape(name)}")
+    for _item_id, title, done, _created_at in items:
+        mark = "✅" if done else "▫️"
+        lines.append(f"{mark} {escape(title)}")
 
     lines.extend([
         "",

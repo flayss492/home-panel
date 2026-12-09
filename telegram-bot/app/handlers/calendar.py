@@ -8,6 +8,7 @@ from aiogram.types import (
 )
 from aiogram.fsm.context import FSMContext
 
+from app.database.models import telegram_chat_id
 from app.keyboards.calendar import get_calendar
 from app.states.expense import ExpenseState
 from app.utils.reports import send_report
@@ -137,28 +138,12 @@ async def calendar_handler(
             )
             return
 
-        start = datetime.combine(
-            start_date,
-            datetime.min.time()
-        )
-
-        end = datetime.combine(
-            selected_date + timedelta(days=1),
-            datetime.min.time()
-        )
-
-        await state.clear()
-
-        await callback.message.edit_text(
-            "📊 Формирую отчёт...\n\n"
-            f"Период: {start_date.strftime('%d.%m.%Y')} — "
-            f"{selected_date.strftime('%d.%m.%Y')}"
-        )
+        end_exclusive = selected_date + timedelta(days=1)
 
         data = await state.get_data()
 
-        user_id = (
-            callback.from_user.id
+        owner_chat_id = (
+            telegram_chat_id(callback.from_user.id)
             if data.get("report_scope") == "personal"
             else None
         )
@@ -173,9 +158,9 @@ async def calendar_handler(
 
         await send_report(
             message=callback.message,
-            user_id=user_id,
-            start=start,
-            end=end
+            owner_chat_id=owner_chat_id,
+            start=start_date,
+            end_exclusive=end_exclusive,
         )
 
         await callback.answer()

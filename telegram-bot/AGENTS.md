@@ -7,8 +7,7 @@ Telegram-бот для учёта личных расходов.
 Основной стек:
 - Python 3.11+
 - aiogram 3
-- SQLite
-- aiosqlite
+- PostgreSQL (asyncpg), та же БД, что и у backend семейного хаба
 - python-dotenv
 
 ## Project Structure
@@ -20,7 +19,7 @@ Telegram-бот для учёта личных расходов.
 - `app/database/` — инициализация БД и SQL-запросы.
 - `app/states/` — FSM-состояния.
 - `app/utils/` — вспомогательная логика.
-- `data/` — SQLite-база данных.
+- `data/` — файлы бота (скидочные карты и т.п.).
 - `.env` — локальные секреты и настройки.
 
 ## Architecture Rules
@@ -38,19 +37,13 @@ Telegram-бот для учёта личных расходов.
 
 ## Database
 
-Используется SQLite через aiosqlite.
+Общая PostgreSQL с backend (`familyhub`). Схему трат и покупок создаёт backend; бот дополняет только свои таблицы (`users`, `shopping_messages`, `discount_cards`).
 
-Основная таблица:
-- `expenses`
+Описание общих таблиц — `app/database/models.py`.
 
-Поля:
-- `id`
-- `user_id`
-- `category`
-- `amount`
-- `created_at`
+Траты (`expenses`): `title`, `amount`, `category` (код, как во фронте), `spent_at`, `owner_chat_id`.
 
-При изменении структуры БД учитывать совместимость с существующими данными.
+Покупки: `shopping_lists`, `shopping_items` (`title`, `done`), `shopping_list_shares` (`chat_id`).
 
 ## Development Rules
 
@@ -78,6 +71,7 @@ pip install -r requirements.txt
 ## Environment Variables
 
 - `BOT_TOKEN` — токен Telegram-бота.
+- `POSTGRES_HOST`, `POSTGRES_PORT`, `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD` — как у backend.
 - `ALLOWED_USERS` — список разрешённых Telegram ID.
 - `PROXY_HOST` — адрес SOCKS5-прокси.
 - `PROXY_PORT` — порт прокси.

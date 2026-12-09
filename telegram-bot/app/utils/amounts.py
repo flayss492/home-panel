@@ -1,4 +1,5 @@
 import re
+from decimal import Decimal
 
 
 def parse_amount(value: str) -> int | None:
@@ -22,5 +23,6 @@ def parse_amount(value: str) -> int | None:
     return amount
 
 
-def format_amount(amount: int) -> str:
-    return f"{amount:,}".replace(",", " ") 
+def format_amount(amount: int | Decimal) -> str:
+    value = int(Decimal(str(amount)).quantize(Decimal("1")))
+    return f"{value:,}".replace(",", " ") 

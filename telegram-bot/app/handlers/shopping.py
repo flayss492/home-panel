@@ -21,6 +21,7 @@ from app.keyboards.shopping import (
     get_share_users_keyboard
 )
 
+from app.database.models import telegram_chat_id
 from app.database.shopping_queries import (
     save_user,
     create_shopping_list,
@@ -240,8 +241,8 @@ async def create_shopping_handler(
     )
 
     list_id = await create_shopping_list(
-        owner_id=user.id,
-        items=items
+        owner_chat_id=telegram_chat_id(user.id),
+        items=items,
     )
 
     shopping_items = await get_shopping_items(list_id)
@@ -326,13 +327,13 @@ async def shopping_share_handler(callback: CallbackQuery):
 
     list_info = await get_shopping_list_info(list_id)
 
-    if not list_info or list_info[1] != "active":
+    if not list_info or not list_info["has_open_items"]:
         await callback.answer("Список не найден или уже завершён.", show_alert=True)
         return
 
-    owner_id = list_info[0]
+    owner_chat_id = list_info["owner_chat_id"]
 
-    if callback.from_user.id != owner_id:
+    if telegram_chat_id(callback.from_user.id) != owner_chat_id:
         await callback.answer("Только создатель списка может делиться им.", show_alert=True)
         return
 
@@ -363,17 +364,17 @@ async def shopping_invite_handler(callback: CallbackQuery):
 
     list_info = await get_shopping_list_info(list_id)
 
-    if not list_info or list_info[1] != "active":
+    if not list_info or not list_info["has_open_items"]:
         await callback.answer("Список не найден или уже завершён.", show_alert=True)
         return
 
-    owner_id = list_info[0]
+    owner_chat_id = list_info["owner_chat_id"]
 
-    if callback.from_user.id != owner_id:
+    if telegram_chat_id(callback.from_user.id) != owner_chat_id:
         await callback.answer("Только создатель списка может делиться им.", show_alert=True)
         return
 
-    if target_id == owner_id:
+    if telegram_chat_id(target_id) == owner_chat_id:
         await callback.answer("Нельзя поделиться списком с самим собой.", show_alert=True)
         return
 
@@ -429,7 +430,7 @@ async def shopping_add_start_handler(
 
     list_info = await get_shopping_list_info(list_id)
 
-    if not list_info or list_info[1] != "active":
+    if not list_info or not list_info["has_open_items"]:
         await callback.answer("Этот список уже завершён.", show_alert=True)
         return
 
@@ -464,7 +465,7 @@ async def shopping_add_item_handler(
 
     list_info = await get_shopping_list_info(list_id)
 
-    if not list_info or list_info[1] != "active":
+    if not list_info or not list_info["has_open_items"]:
         await state.clear()
         await message.answer("Этот список уже завершён.")
         return

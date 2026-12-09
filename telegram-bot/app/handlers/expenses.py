@@ -1,5 +1,5 @@
 
-from datetime import date, datetime
+from datetime import date
 
 from aiogram import Router, F
 from aiogram.types import (
@@ -17,6 +17,7 @@ from app.keyboards.calendar import get_calendar
 
 from app.states.expense import ExpenseState
 
+from app.database.models import telegram_chat_id
 from app.database.queries import add_expense
 from app.utils.amounts import parse_amount, format_amount
 
@@ -55,7 +56,7 @@ async def category_handler(
 
     category_name = CATEGORIES[category_code]
 
-    await state.update_data(category=category_name)
+    await state.update_data(category=category_code)
 
     await state.set_state(
         ExpenseState.waiting_expense_date
@@ -132,27 +133,23 @@ async def amount_handler(
 
     data = await state.get_data()
 
-    expense_date = date.fromisoformat(
-        data["expense_date"]
-    )
-
-    created_at = datetime.combine(
-        expense_date,
-        datetime.min.time()
-    )
+    expense_date = date.fromisoformat(data["expense_date"])
+    category_code = data["category"]
+    category_name = CATEGORIES.get(category_code, category_code)
 
     await add_expense(
-        user_id=message.from_user.id,
-        category=data["category"],
+        owner_chat_id=telegram_chat_id(message.from_user.id),
+        title=category_name,
+        category=category_code,
         amount=amount,
-        created_at=created_at
+        spent_at=expense_date,
     )
 
     await state.clear()
 
     await message.answer(
         "✅ <b>Расход успешно сохранён!</b>\n\n"
-        f"Категория: {data['category']}\n"
+        f"Категория: {category_name}\n"
         f"Сумма: <b>{format_amount(amount)}</b>\n"
         f"Дата: <b>{expense_date.strftime('%d.%m.%Y')}</b>",
         reply_markup=get_main_keyboard()

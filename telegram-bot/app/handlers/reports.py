@@ -1,5 +1,5 @@
 
-from datetime import datetime, timedelta
+from datetime import date, timedelta
 
 from aiogram import Router, F
 from aiogram.types import (
@@ -10,6 +10,7 @@ from aiogram.types import (
 )
 from aiogram.fsm.context import FSMContext
 
+from app.database.models import telegram_chat_id
 from app.utils.reports import send_report
 from app.states.expense import ExpenseState
 
@@ -92,8 +93,8 @@ async def report_scope_handler(
         await callback.answer("Неизвестный тип расходов.")
         return
 
-    user_id = (
-        callback.from_user.id
+    owner_chat_id = (
+        telegram_chat_id(callback.from_user.id)
         if scope == "personal"
         else None
     )
@@ -105,8 +106,9 @@ async def report_scope_handler(
     if report_type == "month":
         await state.clear()
 
-        end = datetime.now()
-        start = end - timedelta(days=30)
+        today = date.today()
+        start = today - timedelta(days=30)
+        end_exclusive = today + timedelta(days=1)
 
         await callback.message.edit_text(
             "📊 Формирую отчёт...\n\n"
@@ -115,9 +117,9 @@ async def report_scope_handler(
 
         await send_report(
             message=callback.message,
-            user_id=user_id,
+            owner_chat_id=owner_chat_id,
             start=start,
-            end=end
+            end_exclusive=end_exclusive,
         )
 
         await callback.answer()
