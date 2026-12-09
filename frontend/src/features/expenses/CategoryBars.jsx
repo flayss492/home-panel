@@ -1,6 +1,6 @@
 import { ChevronRight } from 'lucide-react'
 import { money } from '../../lib/format'
-import { CATEGORIES } from './api'
+import { categoryLabel } from './api'
 
 export default function CategoryBars({ cats, total, limit, selectedKey, onSelect }) {
   const shown = limit ? cats.slice(0, limit) : cats
@@ -12,7 +12,7 @@ export default function CategoryBars({ cats, total, limit, selectedKey, onSelect
         const label = (
           <>
             <div className="bars__label">
-              <span>{CATEGORIES[key] ?? key}</span>
+              <span>{categoryLabel(key)}</span>
               <span>{money(sum)}</span>
             </div>
             <div className="bars__track">

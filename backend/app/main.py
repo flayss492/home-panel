@@ -51,6 +51,11 @@ async def lifespan(_: FastAPI):
         )
         conn.execute(
             text(
+                "UPDATE expenses SET category = 'groceries' WHERE category = 'food'"
+            )
+        )
+        conn.execute(
+            text(
                 "ALTER TABLE pet_profiles ADD COLUMN IF NOT EXISTS feeding_schedule TEXT DEFAULT '[]'"
             )
         )

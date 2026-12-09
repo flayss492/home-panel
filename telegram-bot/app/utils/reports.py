@@ -7,7 +7,7 @@ import logging
 from aiogram.types import Message
 
 from app.database.queries import get_expenses, get_user_expenses
-from app.keyboards.categories import CATEGORIES
+from app.keyboards.categories import category_label
 from app.utils.amounts import format_amount
 
 
@@ -49,7 +49,7 @@ async def send_report(
     for row in expenses:
         category_code = row["category"]
         amount = row["total"]
-        label = CATEGORIES.get(category_code, category_code)
+        label = category_label(category_code)
         percentage = float(amount) / float(total) * 100
 
         text += (

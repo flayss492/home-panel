@@ -4,7 +4,7 @@ import { format, parseISO } from 'date-fns'
 import { ru } from 'date-fns/locale'
 import { money } from '../../lib/format'
 import { userColor } from '../../lib/userColors'
-import { CATEGORIES, dailySpendByUser, expensesOnDay, sumByUser } from './api'
+import { categoryLabel, dailySpendByUser, expensesOnDay, sumByUser } from './api'
 import DailySpendChart from './DailySpendChart'
 
 export default function CategoryDetail({
@@ -36,7 +36,7 @@ export default function CategoryDetail({
       </button>
 
       <header className="cat-detail__head">
-        <h3 className="cat-detail__title">{CATEGORIES[category] ?? category}</h3>
+        <h3 className="cat-detail__title">{categoryLabel(category)}</h3>
         <p className="cat-detail__summary">
           <span className="cat-detail__sum">{money(catTotal)}</span>
           <span className="cat-detail__sep">·</span>

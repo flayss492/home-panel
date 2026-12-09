@@ -11,6 +11,7 @@ from aiogram.types import (
 from aiogram.fsm.context import FSMContext
 
 from app.database.models import telegram_chat_id
+from app.keyboards.calendar import get_calendar
 from app.utils.reports import send_report
 from app.states.expense import ExpenseState
 
@@ -129,9 +130,6 @@ async def report_scope_handler(
     await state.set_state(
         ExpenseState.waiting_period_start
     )
-
-    from datetime import date
-    from app.keyboards.calendar import get_calendar
 
     today = date.today()
 

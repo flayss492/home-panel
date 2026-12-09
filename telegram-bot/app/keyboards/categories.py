@@ -2,7 +2,6 @@ from aiogram.types import InlineKeyboardMarkup, InlineKeyboardButton
 
 
 CATEGORIES = {
-    "food": "🍔 Еда",
     "restaurants": "☕ Кафе и рестораны",
     "groceries": "🛒 Продукты",
     "transport": "🚗 Транспорт",
@@ -20,6 +19,12 @@ CATEGORIES = {
     "finance": "💰 Переводы и финансы",
     "other": "📦 Другое",
 }
+
+
+def category_label(code: str) -> str:
+    if code == "food":
+        code = "groceries"
+    return CATEGORIES.get(code, code)
 
 
 def get_categories_keyboard() -> InlineKeyboardMarkup:

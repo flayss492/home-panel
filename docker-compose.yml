@@ -47,17 +47,10 @@ services:
       context: ./telegram-bot
     restart: unless-stopped
     container_name: bot
-    environment:
-      POSTGRES_HOST: db
     env_file:
       - telegram-bot/.env
     volumes:
       - telegram-bot-data:/app/data
-    depends_on:
-      db:
-        condition: service_healthy
-      backend:
-        condition: service_started
 
 volumes:
   pgdata:

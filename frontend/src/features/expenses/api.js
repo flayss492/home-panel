@@ -2,7 +2,6 @@ import { createResource } from '../../api/createResource'
 export const expenses = createResource('/api/expenses', 'expenses')
 
 export const CATEGORIES = {
-  food: '🍔 Еда',
   restaurants: '☕ Кафе и рестораны',
   groceries: '🛒 Продукты',
   transport: '🚗 Транспорт',
@@ -21,16 +20,28 @@ export const CATEGORIES = {
   other: '📦 Другое',
 }
 
+export function categoryLabel(code) {
+  if (code === 'food') return CATEGORIES.groceries
+  return CATEGORIES[code] ?? code
+}
+
+function normalizeCategory(code) {
+  return code === 'food' ? 'groceries' : code
+}
+
 export function summarize(items) {
   const total = items.reduce((s, e) => s + Number(e.amount), 0)
   const byCat = {}
-  items.forEach((e) => (byCat[e.category] = (byCat[e.category] || 0) + Number(e.amount)))
+  items.forEach((e) => {
+    const cat = normalizeCategory(e.category)
+    byCat[cat] = (byCat[cat] || 0) + Number(e.amount)
+  })
   const cats = Object.entries(byCat).sort((a, b) => b[1] - a[1])
   return { total, cats }
 }
 
 export function expensesInCategory(items, category) {
-  return items.filter((e) => e.category === category)
+  return items.filter((e) => normalizeCategory(e.category) === category)
 }
 
 export function expensesOnDay(items, day) {
