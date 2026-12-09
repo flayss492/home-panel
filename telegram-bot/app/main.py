@@ -21,6 +21,7 @@ from app.handlers import (
     shopping,
     discount_cards,
     tasks,
+    events,
     pets,
     utilities,
 )
@@ -61,6 +62,7 @@ async def main():
     dp.include_router(calendar.router)
     dp.include_router(shopping.router)
     dp.include_router(discount_cards.router)
+    dp.include_router(events.router)
     dp.include_router(tasks.router)
     dp.include_router(pets.router)
     dp.include_router(utilities.router)

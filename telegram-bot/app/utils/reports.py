@@ -9,6 +9,7 @@ from aiogram.types import Message
 from app.database.queries import get_expenses, get_user_expenses
 from app.keyboards.categories import category_label
 from app.utils.amounts import format_amount
+from app.utils.telegram_text import answer_html_chunks
 
 
 async def send_report(
@@ -111,4 +112,4 @@ async def send_report(
             f"{format_amount(users_total)}</b>"
         )
 
-    await message.answer(text)
+    await answer_html_chunks(message, text)

@@ -1,0 +1,86 @@
+from datetime import date, datetime, time, timedelta
+from html import escape
+
+from aiogram.types import Message
+
+from app.database.queries import get_events_between, get_tasks_for_day
+from app.keyboards.reports import get_tasks_week_keyboard
+from app.utils.pets import MSK, msk_day_bounds_utc_naive, today_msk
+from app.utils.telegram_text import answer_html_chunks
+
+
+def _msk_label(moment: datetime) -> str:
+    if moment.tzinfo is None:
+        moment = moment.replace(tzinfo=MSK)
+    local = moment.astimezone(MSK)
+    return local.strftime("%d.%m.%Y %H:%M")
+
+
+def _task_time_label(due_time: time | None) -> str:
+    if due_time is None:
+        return "без времени"
+    return due_time.strftime("%H:%M")
+
+
+async def send_events_next_month(message: Message) -> None:
+    today = today_msk()
+    start_utc, _ = msk_day_bounds_utc_naive(today)
+    _, end_utc = msk_day_bounds_utc_naive(today + timedelta(days=30))
+
+    rows = await get_events_between(start_utc, end_utc)
+    if not rows:
+        await message.answer(
+            "📭 На ближайшие 30 дней событий нет."
+        )
+        return
+
+    header = (
+        "📅 <b>События на ближайший месяц</b>\n"
+        f"{today.strftime('%d.%m.%Y')} — "
+        f"{(today + timedelta(days=29)).strftime('%d.%m.%Y')}\n"
+    )
+    lines = [header]
+    for row in rows:
+        title = escape(str(row["title"] or ""))
+        when = _msk_label(row["starts_at"])
+        block = f"\n• <b>{title}</b>\n  🕐 {escape(when)}"
+        location = (row.get("location") or "").strip()
+        if location:
+            block += f"\n  📍 {escape(location)}"
+        description = (row.get("description") or "").strip()
+        if description:
+            short = description if len(description) <= 200 else f"{description[:197]}…"
+            block += f"\n  {escape(short)}"
+        lines.append(block)
+
+    await answer_html_chunks(message, "".join(lines))
+
+
+async def prompt_tasks_day(message: Message) -> None:
+    await message.answer(
+        "📋 <b>За какой день показать дела?</b>\n"
+        "Выберите дату:",
+        reply_markup=get_tasks_week_keyboard(),
+    )
+
+
+async def send_tasks_for_day(message: Message, day: date) -> None:
+    rows = await get_tasks_for_day(day)
+    if not rows:
+        await message.answer(
+            f"📭 На <b>{day.strftime('%d.%m.%Y')}</b> дел нет."
+        )
+        return
+
+    lines = [
+        f"📋 <b>Дела на {day.strftime('%d.%m.%Y')}</b>\n",
+    ]
+    for row in rows:
+        title = escape(str(row["title"] or ""))
+        clock = _task_time_label(row.get("due_time"))
+        if row["done"]:
+            lines.append(f"\n• ✅ <s>{title}</s> ({escape(clock)})")
+        else:
+            lines.append(f"\n• {title} ({escape(clock)})")
+
+    await answer_html_chunks(message, "".join(lines))

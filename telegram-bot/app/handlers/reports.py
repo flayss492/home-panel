@@ -12,6 +12,7 @@ from aiogram.fsm.context import FSMContext
 
 from app.database.models import telegram_chat_id
 from app.keyboards.calendar import get_calendar
+from app.keyboards.reports import get_expense_range_keyboard
 from app.utils.pets import today_msk
 from app.utils.reports import send_report
 from app.states.expense import ExpenseState
@@ -39,42 +40,47 @@ def get_report_scope_keyboard(report_type: str):
     )
 
 
-@router.message(F.text == "💰 Посмотреть траты за месяц")
-async def month_report_handler(
+_SCOPE_HINT = (
+    "📊 <b>Какой отчёт показать?</b>\n\n"
+    "👤 <b>Мои расходы</b> — только ваши траты.\n"
+    "👥 <b>Общие расходы</b> — траты всех пользователей бота."
+)
+
+
+@router.message(F.text == "💰 Посмотреть траты")
+async def expenses_menu_handler(
     message: Message,
-    state: FSMContext
+    state: FSMContext,
 ):
     await state.clear()
 
-    await state.update_data(report_type="month")
-
     await message.answer(
-        "📊 <b>Какой отчёт показать?</b>\n\n"
-        "👤 <b>Мои расходы</b> — только ваши траты.\n"
-        "👥 <b>Общие расходы</b> — траты всех пользователей бота.",
-        reply_markup=get_report_scope_keyboard("month")
+        "📊 <b>За какой период показать траты?</b>",
+        reply_markup=get_expense_range_keyboard(),
     )
 
 
-@router.message(F.text == "📅 Посмотреть траты за период")
-async def period_handler(
-    message: Message,
-    state: FSMContext
+@router.callback_query(F.data.startswith("expense_range:"))
+async def expense_range_handler(
+    callback: CallbackQuery,
+    state: FSMContext,
 ):
+    report_type = callback.data.split(":", 1)[1]
+    if report_type not in ("month", "period"):
+        await callback.answer("Неизвестный период.")
+        return
+
     await state.clear()
+    await state.update_data(report_type=report_type)
 
-    await state.update_data(report_type="period")
+    if report_type == "period":
+        await state.set_state(ExpenseState.waiting_report_scope)
 
-    await state.set_state(
-        ExpenseState.waiting_report_scope
+    await callback.message.edit_text(
+        _SCOPE_HINT,
+        reply_markup=get_report_scope_keyboard(report_type),
     )
-
-    await message.answer(
-        "📊 <b>Какой отчёт показать?</b>\n\n"
-        "👤 <b>Мои расходы</b> — только ваши траты.\n"
-        "👥 <b>Общие расходы</b> — траты всех пользователей бота.",
-        reply_markup=get_report_scope_keyboard("period")
-    )
+    await callback.answer()
 
 
 @router.callback_query(F.data.startswith("report:"))

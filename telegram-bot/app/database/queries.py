@@ -379,3 +379,29 @@ async def get_user_expenses(start: date, end_exclusive: date):
         start,
         end_exclusive,
     )
+
+
+async def get_events_between(start_utc: datetime, end_utc: datetime):
+    return await get_pool().fetch(
+        """
+        SELECT title, starts_at, location, description
+        FROM events
+        WHERE starts_at >= $1
+          AND starts_at < $2
+        ORDER BY starts_at ASC, id ASC
+        """,
+        start_utc,
+        end_utc,
+    )
+
+
+async def get_tasks_for_day(day: date):
+    return await get_pool().fetch(
+        """
+        SELECT id, title, due_date, due_time, done
+        FROM tasks
+        WHERE due_date = $1
+        ORDER BY done ASC, due_time NULLS LAST, title ASC, id ASC
+        """,
+        day,
+    )
