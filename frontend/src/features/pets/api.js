@@ -44,6 +44,7 @@ export const PET_KINDS = {
 export const ACTIVITY_CATEGORIES = {
   feeding: '🍖 Кормление',
   walk: '🦮 Прогулка',
+  procedure: '💊 Процедура',
   vet: '💉 Ветеринар',
   groom: '✂️ Уход',
   play: '🎾 Игры',

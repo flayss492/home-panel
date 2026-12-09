@@ -1,36 +1,72 @@
+import { useState } from 'react'
 import Card from '../../components/ui/Card'
 import { Empty, LoadError, Loading } from '../../components/ui/Parts'
 import { PET_DISPLAY_NAME, petHome } from './api'
+import PetCareSheet from './PetCareSheet'
 
 export default function PetsWidget() {
   const { data, isLoading, isError, error, refetch } = petHome.useHome()
+  const [sheet, setSheet] = useState({ open: false, kind: null })
 
   return (
-    <Card title="Домашний питомец" to="/pets" accent="#e8a87c" layout="narrow">
-      {isLoading ? (
-        <Loading />
-      ) : isError ? (
-        <LoadError error={error} onRetry={() => refetch()} />
-      ) : !data ? (
-        <Empty>Откройте раздел питомца.</Empty>
-      ) : (
-        <div className="pets-widget pets-widget--fedya">
-          <div className="pets-widget__head">
-            <span className="pets-widget__name">{PET_DISPLAY_NAME}</span>
-            <span className="pets-widget__emoji" aria-hidden>
-              🐕
-            </span>
+    <>
+      <Card title="Домашний питомец" to="/pets" accent="#e8a87c" layout="narrow">
+        {isLoading ? (
+          <Loading />
+        ) : isError ? (
+          <LoadError error={error} onRetry={() => refetch()} />
+        ) : !data ? (
+          <Empty>Откройте раздел питомца.</Empty>
+        ) : (
+          <div className="pets-widget pets-widget--fedya">
+            <div className="pets-widget__head">
+              <span className="pets-widget__name">{PET_DISPLAY_NAME}</span>
+              <span className="pets-widget__emoji" aria-hidden>
+                🐕
+              </span>
+            </div>
+            <div className="pets-widget__stats">
+              <button
+                type="button"
+                className="pets-widget__stat-btn"
+                onClick={(e) => {
+                  e.preventDefault()
+                  e.stopPropagation()
+                  setSheet({ open: true, kind: 'feeding' })
+                }}
+              >
+                🍖 {data.stats.feedings_today}/{data.feedings_per_day}
+              </button>
+              <button
+                type="button"
+                className="pets-widget__stat-btn"
+                onClick={(e) => {
+                  e.preventDefault()
+                  e.stopPropagation()
+                  setSheet({ open: true, kind: 'walk' })
+                }}
+              >
+                🦮 {data.stats.walks_today}/{data.walks_per_day}
+              </button>
+            </div>
+            {data.procedures_today?.length > 0 ? (
+              <p className="pets-widget__proc-hint">
+                Процедур сегодня: {data.procedures_today.length}
+              </p>
+            ) : null}
           </div>
-          <div className="pets-widget__stats">
-            <span>
-              🍖 {data.stats.feedings_today}/{data.feedings_per_day}
-            </span>
-            <span>
-              🦮 {data.stats.walks_today}/{data.walks_per_day}
-            </span>
-          </div>
-        </div>
-      )}
-    </Card>
+        )}
+      </Card>
+
+      <PetCareSheet
+        open={sheet.open}
+        kind={sheet.kind}
+        data={{
+          feeding_slots: data?.feeding_slots,
+          walk_slots: data?.walk_slots,
+        }}
+        onClose={() => setSheet({ open: false, kind: null })}
+      />
+    </>
   )
 }

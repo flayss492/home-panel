@@ -1,6 +1,7 @@
+import json
 from datetime import datetime, timezone
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -21,19 +22,27 @@ from app.modules.pets.schemas import (
     PetUpdate,
 )
 from app.modules.pets.service import (
+    build_home_care,
     day_stats,
     dump_commands,
+    dump_feeding_schedule,
+    dump_procedures,
+    dump_walk_schedule,
     get_or_create_home_pet,
     parse_commands,
+    parse_procedures,
+    sync_feeding_schedule,
+    sync_walk_schedule,
 )
 
 router = APIRouter(prefix="/api/pets", tags=["Домашний питомец"], dependencies=[Depends(current_user)])
 
-_QUICK_TITLES = {"feeding": "Кормление", "walk": "Прогулка"}
+_QUICK_TITLES = {"feeding": "Кормление", "walk": "Прогулка", "procedure": "Процедура"}
 
 
 def _home_payload(pet: Pet, profile, db: Session) -> PetHomeRead:
     stats = day_stats(db, pet.id)
+    care = build_home_care(db, pet, profile)
     return PetHomeRead(
         pet_id=pet.id,
         weight_kg=profile.weight_kg,
@@ -41,6 +50,10 @@ def _home_payload(pet: Pet, profile, db: Session) -> PetHomeRead:
         feedings_per_day=profile.feedings_per_day,
         walks_per_day=profile.walks_per_day,
         commands=parse_commands(profile.commands),
+        feeding_slots=care["feeding_slots"],
+        walk_slots=care["walk_slots"],
+        procedures=care["procedures"],
+        procedures_today=care["procedures_today"],
         stats=PetDayStats(**stats),
     )
 
@@ -55,10 +68,42 @@ def get_home_pet(db: Session = Depends(get_db)):
 def update_home_pet(data: PetHomeUpdate, db: Session = Depends(get_db)):
     pet, profile = get_or_create_home_pet(db)
     payload = data.model_dump(exclude_unset=True)
+
     if "commands" in payload and payload["commands"] is not None:
         payload["commands"] = dump_commands(payload["commands"])
+
+    if "feeding_schedule" in payload and payload["feeding_schedule"] is not None:
+        feedings = payload.get("feedings_per_day", profile.feedings_per_day)
+        slots = [s if isinstance(s, dict) else s.model_dump() for s in payload["feeding_schedule"]]
+        if len(slots) != feedings:
+            raise HTTPException(
+                status_code=400,
+                detail=f"Нужно {feedings} кормлений в расписании",
+            )
+        payload["feeding_schedule"] = dump_feeding_schedule(slots)
+
+    if "walk_schedule" in payload and payload["walk_schedule"] is not None:
+        walks = payload.get("walks_per_day", profile.walks_per_day)
+        slots = [s if isinstance(s, dict) else s.model_dump() for s in payload["walk_schedule"]]
+        if len(slots) != walks:
+            raise HTTPException(
+                status_code=400,
+                detail=f"Нужно {walks} прогулок в расписании",
+            )
+        payload["walk_schedule"] = dump_walk_schedule(slots)
+
+    if "procedures" in payload and payload["procedures"] is not None:
+        procs = [p if isinstance(p, dict) else p.model_dump() for p in payload["procedures"]]
+        payload["procedures"] = dump_procedures(procs)
+
     for field, value in payload.items():
         setattr(profile, field, value)
+
+    if "feedings_per_day" in payload and "feeding_schedule" not in payload:
+        sync_feeding_schedule(profile)
+    if "walks_per_day" in payload and "walk_schedule" not in payload:
+        sync_walk_schedule(profile)
+
     db.commit()
     db.refresh(profile)
     return _home_payload(pet, profile, db)
@@ -66,13 +111,36 @@ def update_home_pet(data: PetHomeUpdate, db: Session = Depends(get_db)):
 
 @router.post("/home/log", response_model=PetActivityRead, status_code=201)
 def log_home_activity(data: PetQuickLog, db: Session = Depends(get_db)):
-    pet, _profile = get_or_create_home_pet(db)
+    pet, profile = get_or_create_home_pet(db)
     now = datetime.now(timezone.utc).replace(tzinfo=None)
+    notes: str | None = None
+    title = _QUICK_TITLES[data.category]
+
+    if data.category == "procedure":
+        if not data.procedure_id:
+            raise HTTPException(status_code=400, detail="Укажите процедуру")
+        procs = {p["id"]: p for p in parse_procedures(profile.procedures)}
+        proc = procs.get(data.procedure_id)
+        if proc is None:
+            raise HTTPException(status_code=404, detail="Процедура не найдена")
+        title = proc["title"]
+        notes = json.dumps({"procedure_id": data.procedure_id}, ensure_ascii=False)
+    elif data.slot_index is not None:
+        if data.category == "feeding":
+            slots = sync_feeding_schedule(profile)
+        else:
+            slots = sync_walk_schedule(profile)
+        if data.slot_index < 0 or data.slot_index >= len(slots):
+            raise HTTPException(status_code=400, detail="Неверный слот")
+        slot = slots[data.slot_index]
+        title = f"{title} {slot['time']}"
+        notes = json.dumps({"slot": data.slot_index}, ensure_ascii=False)
+
     row = PetActivity(
         pet_id=pet.id,
         category=data.category,
-        title=_QUICK_TITLES[data.category],
-        notes=None,
+        title=title,
+        notes=notes,
         occurred_at=now,
     )
     db.add(row)
@@ -123,12 +191,9 @@ def update_activity(
     pet_id: int,
     activity_id: int,
     data: PetActivityUpdate,
-    db: Session = Depends(get_db),
-):
+    db: Session = Depends(get_db)):
     row = crud.get_or_404(db, PetActivity, activity_id)
     if row.pet_id != pet_id:
-        from fastapi import HTTPException
-
         raise HTTPException(status_code=404, detail="Запись не найдена")
     return crud.update(db, row, data)
 
@@ -137,7 +202,5 @@ def update_activity(
 def delete_activity(pet_id: int, activity_id: int, db: Session = Depends(get_db)):
     row = crud.get_or_404(db, PetActivity, activity_id)
     if row.pet_id != pet_id:
-        from fastapi import HTTPException
-
         raise HTTPException(status_code=404, detail="Запись не найдена")
     crud.remove(db, row)

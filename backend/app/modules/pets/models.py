@@ -39,6 +39,9 @@ class PetProfile(Base):
     feedings_per_day: Mapped[int] = mapped_column(Integer, default=2)
     walks_per_day: Mapped[int] = mapped_column(Integer, default=2)
     commands: Mapped[str] = mapped_column(Text, default="[]")
+    feeding_schedule: Mapped[str] = mapped_column(Text, default="[]")
+    walk_schedule: Mapped[str] = mapped_column(Text, default="[]")
+    procedures: Mapped[str] = mapped_column(Text, default="[]")
     updated_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now(), onupdate=func.now())
 
     pet: Mapped[Pet] = relationship(back_populates="profile")

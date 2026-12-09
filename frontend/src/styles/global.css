@@ -2188,6 +2188,326 @@ input::placeholder, textarea::placeholder {
   font-variant-numeric: tabular-nums;
 }
 
+.pets-widget__stat-btn {
+  border: 0;
+  padding: 4px 8px;
+  margin: -4px -8px;
+  border-radius: 8px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.pets-widget__stat-btn:hover {
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--text);
+}
+
+.pets-widget__proc-hint {
+  margin: 0;
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+.pet-modal__panel--wide {
+  width: min(520px, 100%);
+}
+
+.pet-settings-section {
+  padding-top: var(--space-2);
+  border-top: 1px solid var(--border);
+}
+
+.pet-settings-section:first-of-type {
+  border-top: 0;
+  padding-top: 0;
+}
+
+.pet-settings-section__title {
+  margin: 0 0 10px;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.pet-settings-section__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.pet-settings-section__head .pet-settings-section__title {
+  margin: 0;
+}
+
+.pet-settings-section__hint {
+  margin: 0;
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+
+.pet-slot-editor {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.pet-slot-editor li {
+  display: grid;
+  grid-template-columns: 28px 1fr 88px;
+  gap: 8px;
+  align-items: center;
+}
+
+.pet-slot-editor__num {
+  font-size: 12px;
+  color: var(--text-secondary);
+  text-align: center;
+}
+
+.pet-slot-editor__grams {
+  min-width: 0;
+}
+
+.pet-proc-editor {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.pet-proc-editor__card {
+  padding: 12px;
+  border-radius: var(--radius);
+  border: 1px solid var(--border);
+  background: var(--bg);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.pet-proc-editor__head {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.pet-proc-editor__head input {
+  flex: 1;
+  min-width: 0;
+}
+
+.pet-weekdays {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.pet-weekdays__btn {
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text-secondary);
+  border-radius: 8px;
+  padding: 6px 10px;
+  min-width: 40px;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.pet-weekdays__btn--on {
+  background: var(--accent-muted);
+  border-color: color-mix(in srgb, var(--accent) 45%, var(--border));
+  color: var(--text);
+}
+
+.pet-stat--btn {
+  width: 100%;
+  text-align: left;
+  border: 1px solid var(--border);
+  cursor: pointer;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.pet-stat--btn:hover {
+  border-color: var(--border-strong);
+  background: rgba(255, 255, 255, 0.03);
+}
+
+.pet-stat__chev {
+  vertical-align: middle;
+  margin-left: 4px;
+  opacity: 0.5;
+}
+
+.pet-plan {
+  margin-top: var(--space-2);
+}
+
+.pet-plan__title {
+  margin: 0 0 10px;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.pet-plan__slots {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.pet-plan__chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 14px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+  font-size: 13px;
+  cursor: pointer;
+  transition: background 0.15s ease, opacity 0.15s ease;
+}
+
+.pet-plan__chip--feed:not(:disabled):hover {
+  border-color: color-mix(in srgb, #f0a06a 50%, var(--border));
+}
+
+.pet-plan__chip--walk:not(:disabled):hover {
+  border-color: color-mix(in srgb, #7ec8a8 50%, var(--border));
+}
+
+.pet-plan__chip--done {
+  opacity: 0.55;
+  cursor: default;
+  text-decoration: line-through;
+}
+
+.pet-proc-today {
+  margin-top: var(--space-5);
+}
+
+.pet-proc-today__list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.pet-proc-today__list > li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 8px;
+  align-items: center;
+}
+
+.pet-proc-today__row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 12px 14px;
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+  grid-column: 1 / -1;
+}
+
+.pet-proc-today__row--done {
+  opacity: 0.65;
+}
+
+.pet-proc-today__text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.pet-proc-today__text strong {
+  font-size: 13px;
+  color: var(--accent);
+}
+
+.pet-proc-today__done {
+  justify-self: end;
+}
+
+.pet-proc-today__badge {
+  font-size: 12px;
+  color: var(--c-task);
+  font-weight: 600;
+  padding: 0 8px;
+}
+
+.pet-care-sheet__list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.pet-care-sheet__list li {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 12px;
+  border-radius: var(--radius);
+  background: var(--bg);
+  border: 1px solid var(--border);
+  font-size: 14px;
+}
+
+.pet-care-sheet__row--done {
+  opacity: 0.6;
+}
+
+.pet-care-sheet__state {
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+.pet-care-sheet__empty {
+  color: var(--text-secondary);
+}
+
+.pet-care-sheet__proc-time {
+  margin: 0 0 8px;
+  font-size: 14px;
+  color: var(--text-secondary);
+}
+
+.pet-care-sheet__proc-title {
+  margin: 0 0 8px;
+  font-size: 18px;
+}
+
+.pet-care-sheet__proc-desc {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.5;
+  white-space: pre-wrap;
+}
+
 /* ---------- адаптив ---------- */
 @media (max-width: 1100px) and (min-width: 901px) {
   .grid--dash {

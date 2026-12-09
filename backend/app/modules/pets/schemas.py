@@ -1,8 +1,9 @@
 from datetime import date, datetime
+from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
-PET_CATEGORIES = frozenset({"feeding", "walk", "vet", "groom", "note", "play"})
+PET_CATEGORIES = frozenset({"feeding", "walk", "vet", "groom", "note", "play", "procedure"})
 
 
 class PetCreate(BaseModel):
@@ -71,6 +72,33 @@ class PetActivityRead(PetActivityCreate):
     created_at: datetime
 
 
+class FeedingSlot(BaseModel):
+    time: str
+    grams: float | None = None
+    slot_index: int = 0
+    done: bool = False
+
+
+class WalkSlot(BaseModel):
+    time: str
+    duration_min: int | None = None
+    slot_index: int = 0
+    done: bool = False
+
+
+class PetProcedure(BaseModel):
+    id: str
+    title: str
+    description: str = ""
+    schedule_type: Literal["daily", "weekly"] = "daily"
+    weekdays: list[int] = Field(default_factory=list)
+    time: str = "09:00"
+
+
+class PetProcedureToday(PetProcedure):
+    done: bool = False
+
+
 class PetDayStats(BaseModel):
     feedings_today: int = 0
     walks_today: int = 0
@@ -85,7 +113,30 @@ class PetHomeRead(BaseModel):
     feedings_per_day: int = 2
     walks_per_day: int = 2
     commands: list[str] = []
+    feeding_slots: list[FeedingSlot] = []
+    walk_slots: list[WalkSlot] = []
+    procedures: list[PetProcedure] = []
+    procedures_today: list[PetProcedureToday] = []
     stats: PetDayStats
+
+
+class FeedingSlotInput(BaseModel):
+    time: str
+    grams: float | None = Field(default=None, gt=0, le=5000)
+
+
+class WalkSlotInput(BaseModel):
+    time: str
+    duration_min: int | None = Field(default=None, ge=1, le=600)
+
+
+class PetProcedureInput(BaseModel):
+    id: str | None = None
+    title: str = Field(min_length=1, max_length=120)
+    description: str = Field(default="", max_length=2000)
+    schedule_type: Literal["daily", "weekly"] = "daily"
+    weekdays: list[int] = Field(default_factory=list)
+    time: str = "09:00"
 
 
 class PetHomeUpdate(BaseModel):
@@ -94,14 +145,19 @@ class PetHomeUpdate(BaseModel):
     feedings_per_day: int | None = Field(default=None, ge=1, le=12)
     walks_per_day: int | None = Field(default=None, ge=0, le=12)
     commands: list[str] | None = None
+    feeding_schedule: list[FeedingSlotInput] | None = None
+    walk_schedule: list[WalkSlotInput] | None = None
+    procedures: list[PetProcedureInput] | None = None
 
 
 class PetQuickLog(BaseModel):
     category: str = Field(max_length=30)
+    slot_index: int | None = Field(default=None, ge=0, le=11)
+    procedure_id: str | None = Field(default=None, max_length=64)
 
     @field_validator("category")
     @classmethod
     def validate_quick_category(cls, v: str) -> str:
-        if v not in {"feeding", "walk"}:
-            raise ValueError("Допустимы только кормление или прогулка")
+        if v not in {"feeding", "walk", "procedure"}:
+            raise ValueError("Допустимы кормление, прогулка или процедура")
         return v
