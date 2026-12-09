@@ -346,6 +346,26 @@ async def _finish_walk(conn, row, by_chat_id: str, by_name: str) -> dict:
     return _walk_payload(updated, "finished_now")
 
 
+async def mark_utility_paid(bill_id: int) -> str:
+    row = await get_pool().fetchrow(
+        "SELECT paid FROM utility_bills WHERE id = $1",
+        bill_id,
+    )
+    if row is None:
+        return "missing"
+    if row["paid"]:
+        return "already"
+    await get_pool().execute(
+        """
+        UPDATE utility_bills
+        SET paid = TRUE, paid_at = NOW()
+        WHERE id = $1 AND paid = FALSE
+        """,
+        bill_id,
+    )
+    return "ok"
+
+
 async def get_user_expenses(start: date, end_exclusive: date):
     return await get_pool().fetch(
         """

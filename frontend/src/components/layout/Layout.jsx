@@ -5,6 +5,7 @@ import {
   CheckSquare,
   Cloud,
   CreditCard,
+  Droplets,
   Home,
   PawPrint,
   ShoppingBasket,
@@ -24,6 +25,7 @@ const NAV = [
   { to: '/events', label: 'События', tabLabel: 'События', icon: CalendarDays },
   { to: '/pets', label: 'Домашний питомец', tabLabel: 'Питомец', icon: PawPrint },
   { to: '/discount-cards', label: 'Скидочные карты', tabLabel: 'Карты', icon: CreditCard },
+  { to: '/utilities', label: 'Коммунальные платежи', tabLabel: 'Коммуналка', icon: Droplets },
   { to: '/recipes', label: 'Рецепты', tabLabel: 'Рецепты', icon: BookOpen },
   { to: '/cloud-files', label: 'Облачные файлы', tabLabel: 'Файлы', icon: Cloud },
 ]

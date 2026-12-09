@@ -7,6 +7,7 @@ import ExpensesWidget from '../features/expenses/ExpensesWidget'
 import EventsWidget from '../features/events/EventsWidget'
 import ShoppingWidget from '../features/shopping/ShoppingWidget'
 import PetsWidget from '../features/pets/PetsWidget'
+import UtilitiesWidget from '../features/utilities/UtilitiesWidget'
 
 export default function Dashboard() {
   const { user } = useCurrentUser()
@@ -27,6 +28,7 @@ export default function Dashboard() {
         <EventsWidget />
         <ShoppingWidget />
         <PetsWidget />
+        <UtilitiesWidget />
       </div>
     </>
   )

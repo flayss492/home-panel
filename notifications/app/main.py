@@ -6,6 +6,8 @@ from app.config import settings
 from app.deliver import deliver
 from app.digest import DigestError, DigestJob, due_digests, request_family_digest
 from app.scan import claim, collect, connect, ensure_schema, release
+from app.utilities import ensure_schema as ensure_utility_schema
+from app.utilities import sync_utilities
 
 log = logging.getLogger("notifier")
 _config_warned = False
@@ -26,6 +28,11 @@ def run_once() -> None:
     conn = connect()
     try:
         ensure_schema(conn)
+        ensure_utility_schema(conn)
+        try:
+            sync_utilities(conn)
+        except Exception:
+            log.exception("синхронизация коммунальных завершилась ошибкой")
         reminders = collect(conn)
         for reminder in reminders:
             if not claim(conn, reminder.dedupe_key):

@@ -19,6 +19,10 @@ class Settings:
     bot_notify_url = os.getenv("BOT_NOTIFY_URL", "http://bot:8081/notify").strip()
     hub_api_url = os.getenv("HUB_API_URL", "http://backend:8000").strip().rstrip("/")
     poll_interval_seconds = _int("POLL_INTERVAL_SECONDS", 20)
+    utilities_spreadsheet_id = os.getenv(
+        "UTILITIES_SPREADSHEET_ID",
+        "1sWOxdAQN3PH4o6xz2i1I4Z4lKDhAh1IXCBve5egTtDY",
+    ).strip()
 
 
 settings = Settings()

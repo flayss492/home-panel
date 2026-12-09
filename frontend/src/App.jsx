@@ -7,6 +7,7 @@ import TasksPage from './features/tasks/TasksPage'
 import EventsPage from './features/events/EventsPage'
 import PetsPage from './features/pets/PetsPage'
 import DiscountCardsPage from './features/discount-cards/DiscountCardsPage'
+import UtilitiesPage from './features/utilities/UtilitiesPage'
 import PlaceholderPage from './pages/PlaceholderPage'
 
 export default function App() {
@@ -20,6 +21,7 @@ export default function App() {
         <Route path="events" element={<EventsPage />} />
         <Route path="pets" element={<PetsPage />} />
         <Route path="discount-cards" element={<DiscountCardsPage />} />
+        <Route path="utilities" element={<UtilitiesPage />} />
         <Route
           path="recipes"
           element={<PlaceholderPage title="Рецепты" hint="Семейная кулинарная книга" />}

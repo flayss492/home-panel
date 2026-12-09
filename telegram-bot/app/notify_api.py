@@ -113,10 +113,26 @@ def task_done_keyboard(task_id: str) -> InlineKeyboardMarkup:
     )
 
 
+def utility_paid_keyboard(bill_id: str) -> InlineKeyboardMarkup:
+    return InlineKeyboardMarkup(
+        inline_keyboard=[
+            [InlineKeyboardButton(text="Оплачено", callback_data=f"utilpaid:{bill_id}")]
+        ]
+    )
+
+
 def render_notification(data: dict) -> tuple[int, str, InlineKeyboardMarkup | None]:
     chat_id = _chat_id(data.get("chat_id"))
     if data.get("kind") == "digest":
         return chat_id, _text_field(data, "text", 4000), None
+    if data.get("kind") == "utility":
+        try:
+            bill_id = _task_id({"task_id": data.get("bill_id")})
+        except ValueError as exc:
+            raise ValueError("bill_id") from exc
+        if bill_id is None:
+            raise ValueError("bill_id")
+        return chat_id, _text_field(data, "text", 4000), utility_paid_keyboard(bill_id)
     kind = _text_field(data, "kind", 32)
     lead = _text_field(data, "lead", 16)
     title = _text_field(data, "title", 200)
