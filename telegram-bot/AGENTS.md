@@ -72,6 +72,7 @@ pip install -r requirements.txt
 
 - `BOT_TOKEN` — токен Telegram-бота.
 - `POSTGRES_HOST`, `POSTGRES_PORT`, `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD` — как у backend.
+- `HUB_API_URL` — URL backend для WebSocket-уведомлений (в Docker: `http://backend:8000`). `BOT_TOKEN` должен совпадать с `TELEGRAM_BOT_TOKEN` в backend.
 - `ALLOWED_USERS` — список разрешённых Telegram ID.
 - `PROXY_HOST` — адрес SOCKS5-прокси.
 - `PROXY_PORT` — порт прокси.

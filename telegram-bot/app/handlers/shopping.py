@@ -22,6 +22,7 @@ from app.keyboards.shopping import (
 )
 
 from app.database.models import telegram_chat_id
+from app.utils.hub_notify import notify_shopping_list
 from app.database.shopping_queries import (
     save_user,
     create_shopping_list,
@@ -262,6 +263,8 @@ async def create_shopping_handler(
         message_id=sent_message.message_id
     )
 
+    await notify_shopping_list(list_id)
+
     try:
         await message.bot.pin_chat_message(
             chat_id=sent_message.chat.id,
@@ -316,6 +319,7 @@ async def shopping_item_done_handler(
 
     await mark_item_done(list_id=list_id, item_id=item_id)
 
+    await notify_shopping_list(list_id)
     await refresh_list_messages(callback.bot, list_id)
 
     await callback.answer("Товар отмечен как купленный ✅")
@@ -387,6 +391,7 @@ async def shopping_invite_handler(callback: CallbackQuery):
         return
 
     await add_list_member(list_id, target_id)
+    await notify_shopping_list(list_id)
 
     try:
         await send_list_to_user(
@@ -480,6 +485,7 @@ async def shopping_add_item_handler(
 
     await add_shopping_items(list_id, names)
 
+    await notify_shopping_list(list_id)
     await state.clear()
 
     await refresh_list_messages(message.bot, list_id)

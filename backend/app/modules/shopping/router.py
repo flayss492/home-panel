@@ -1,8 +1,9 @@
-from fastapi import APIRouter, BackgroundTasks, Depends, WebSocket, WebSocketException
+from fastapi import APIRouter, BackgroundTasks, Depends, Header, HTTPException, WebSocket, WebSocketException
 from sqlalchemy import delete, func, select
 from sqlalchemy.orm import Session
 
 from app.core import crud
+from app.core.config import settings
 from app.core.deps import current_user
 from app.core.session_user import session_chat_id
 from app.core.users import AppUser, get_user
@@ -280,6 +281,20 @@ def open_items(
                 )
             )
     return rows
+
+
+@router.post("/lists/{list_id}/notify", status_code=204, include_in_schema=False)
+async def notify_list_from_bot(
+    list_id: int,
+    x_bot_token: str | None = Header(None, alias="X-Bot-Token"),
+    db: Session = Depends(get_db),
+):
+    """Push WebSocket после прямых записей в БД из Telegram-бота."""
+    if not settings.telegram_bot_token or x_bot_token != settings.telegram_bot_token:
+        raise HTTPException(status_code=403, detail="Недостаточно прав")
+    lst = access.get_list_or_404(db, list_id)
+    members = {lst.owner_chat_id, *(s.chat_id for s in lst.shares)}
+    await shopping_ws.notify_list_updated_members(list_id, members)
 
 
 @router.websocket("/ws/lists/{list_id}")

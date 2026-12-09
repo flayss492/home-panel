@@ -18,6 +18,7 @@ POSTGRES_PASSWORD = os.getenv("POSTGRES_PASSWORD", "")
 POSTGRES_SSL = os.getenv("POSTGRES_SSL")
 
 BOT_TOKEN = os.getenv("BOT_TOKEN", "")
+HUB_API_URL = os.getenv("HUB_API_URL", "http://localhost:8000").rstrip("/")
 
 ALLOWED_USERS = {
     int(user_id.strip())

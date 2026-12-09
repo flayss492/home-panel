@@ -56,6 +56,34 @@ class ShoppingWSHub:
         for ws in dead:
             await self.disconnect(list_id, ws)
 
+    async def notify_list_updated_members(
+        self,
+        list_id: int,
+        member_chat_ids: set[str],
+    ) -> None:
+        """Комната списка + inbox участников (виджет и боковое меню)."""
+        payload = json.dumps({"type": "list_updated", "list_id": list_id})
+        async with self._lock:
+            list_sockets = list(self._rooms.get(list_id, ()))
+            inbox_pairs: list[tuple[str, WebSocket]] = []
+            seen = {id(ws) for ws in list_sockets}
+            for chat_id in member_chat_ids:
+                for ws in self._inbox.get(chat_id, ()):
+                    if id(ws) not in seen:
+                        inbox_pairs.append((chat_id, ws))
+                        seen.add(id(ws))
+
+        dead_list: list[WebSocket] = []
+        await self._send(list_sockets, payload, dead_list)
+        for ws in dead_list:
+            await self.disconnect(list_id, ws)
+
+        dead_inbox: list[WebSocket] = []
+        await self._send([ws for _, ws in inbox_pairs], payload, dead_inbox)
+        for chat_id, ws in inbox_pairs:
+            if ws in dead_inbox:
+                await self.disconnect_inbox(chat_id, ws)
+
     async def notify_lists_changed(self, chat_id: str) -> None:
         payload = json.dumps({"type": "lists_changed"})
         async with self._lock:
