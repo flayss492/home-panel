@@ -11,6 +11,7 @@ from aiogram.exceptions import TelegramAPIError
 from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup
 
 from app.config import NOTIFY_TOKEN
+from app.keyboards.pets import feeding_done_keyboard, procedure_done_keyboard, walk_start_keyboard
 
 log = logging.getLogger(__name__)
 
@@ -29,7 +30,13 @@ _LEAD_LABELS = {
     "1h": "за час",
     "5m": "за 5 минут",
     "late": "ещё не сделано",
+    "due": "пора",
 }
+
+_PET_ID = re.compile(r"\d{1,12}")
+_SLOT = re.compile(r"\d{1,2}")
+_PROCEDURE_ID = re.compile(r"[A-Za-z0-9_-]{1,64}")
+_DAY = re.compile(r"\d{4}-\d{2}-\d{2}")
 
 
 def _authorized(request: web.Request) -> bool:
@@ -80,6 +87,24 @@ def _task_id(data: dict) -> str | None:
     return text
 
 
+def _optional(data: dict, name: str, pattern: re.Pattern[str]) -> str:
+    raw = data.get(name, "")
+    if raw is None or raw == "":
+        return ""
+    if isinstance(raw, bool):
+        raise ValueError(name)
+    if isinstance(raw, int):
+        raw = str(raw)
+    if not isinstance(raw, str):
+        raise ValueError(name)
+    text = raw.strip()
+    if not text:
+        return ""
+    if pattern.fullmatch(text) is None:
+        raise ValueError(name)
+    return text
+
+
 def task_done_keyboard(task_id: str) -> InlineKeyboardMarkup:
     return InlineKeyboardMarkup(
         inline_keyboard=[
@@ -98,6 +123,10 @@ def render_notification(data: dict) -> tuple[int, str, InlineKeyboardMarkup | No
     when_label = _text_field(data, "when_label", 80)
     detail = _text_field(data, "detail", 300, required=False)
     task_id = _task_id(data) if kind == "task" else None
+    pet_id = _optional(data, "pet_id", _PET_ID)
+    slot = _optional(data, "slot", _SLOT)
+    procedure_id = _optional(data, "procedure_id", _PROCEDURE_ID)
+    action_day = _optional(data, "action_day", _DAY)
 
     kind_label = _KIND_LABELS.get(kind, "Напоминание")
     lead_label = _LEAD_LABELS.get(lead, lead)
@@ -110,8 +139,22 @@ def render_notification(data: dict) -> tuple[int, str, InlineKeyboardMarkup | No
     lines.append(f"Когда: {html.escape(when_label)}")
     if lead == "late":
         lines.append("Напомню снова через 30 минут, пока дело не выполнено.")
-    keyboard = task_done_keyboard(task_id) if task_id else None
+    keyboard = _keyboard(kind, task_id, pet_id, slot, procedure_id, action_day)
     return chat_id, "\n".join(lines), keyboard
+
+
+def _keyboard(kind, task_id, pet_id, slot, procedure_id, action_day):
+    if task_id:
+        return task_done_keyboard(task_id)
+    if not pet_id or not action_day:
+        return None
+    if kind == "feeding" and slot != "":
+        return feeding_done_keyboard(pet_id, slot, action_day)
+    if kind == "procedure" and procedure_id:
+        return procedure_done_keyboard(pet_id, procedure_id, action_day)
+    if kind == "walk" and slot != "":
+        return walk_start_keyboard(pet_id, slot, action_day)
+    return None
 
 
 async def send_notification(request: web.Request) -> web.Response:

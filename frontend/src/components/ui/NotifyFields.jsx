@@ -53,6 +53,7 @@ export default function NotifyFields({
   disabled = false,
   hint = null,
   showEveryone = false,
+  hideLeads = false,
 }) {
   const pack = (source) => notifyFrom(source, { everyone: showEveryone })
   const setEnabled = (enabled) => onChange(pack(enableNotify(value, enabled)))
@@ -70,7 +71,7 @@ export default function NotifyFields({
         <span>Уведомления</span>
       </label>
       {hint ? <p className="notify-fields__hint">{hint}</p> : null}
-      {value.notify_enabled ? (
+      {value.notify_enabled && !hideLeads ? (
         <div className="notify-fields__leads" role="group" aria-label="Когда уведомить">
           {showTime ? (
             <label className="notify-fields__time">

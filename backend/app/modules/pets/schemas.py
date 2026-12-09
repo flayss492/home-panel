@@ -84,6 +84,9 @@ class WalkSlot(BaseModel):
     duration_min: int | None = None
     slot_index: int = 0
     done: bool = False
+    in_progress: bool = False
+    walker_name: str | None = None
+    walked_min: int | None = None
 
 
 class PetProcedure(BaseModel):

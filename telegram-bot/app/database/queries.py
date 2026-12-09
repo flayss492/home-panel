@@ -1,7 +1,10 @@
-from datetime import date
+import json
+from datetime import date, datetime
+
 from decimal import Decimal
 
 from app.database.db import get_pool
+from app.utils.pets import MSK, msk_day_bounds_utc_naive, now_msk, now_utc_naive
 
 
 async def add_expense(
@@ -57,6 +60,290 @@ async def complete_task(task_id: int) -> str:
         task_id,
     )
     return "ok"
+
+
+def _loads(raw) -> dict:
+    if not raw:
+        return {}
+    try:
+        data = json.loads(raw)
+    except json.JSONDecodeError:
+        return {}
+    return data if isinstance(data, dict) else {}
+
+
+def _walk_open(meta: dict) -> bool:
+    return meta.get("status") == "active" and not meta.get("ended_at")
+
+
+async def _pet_exists(db, pet_id: int) -> bool:
+    row = await db.fetchrow("SELECT id FROM pets WHERE id = $1", pet_id)
+    return row is not None
+
+
+async def _activities(db, pet_id: int, day: date, category: str):
+    start, end = msk_day_bounds_utc_naive(day)
+    return await db.fetch(
+        """
+        SELECT id, title, notes, occurred_at
+        FROM pet_activities
+        WHERE pet_id = $1
+          AND category = $2
+          AND occurred_at >= $3
+          AND occurred_at < $4
+        ORDER BY occurred_at DESC, id DESC
+        """,
+        pet_id,
+        category,
+        start,
+        end,
+    )
+
+
+async def _profile(db, pet_id: int):
+    return await db.fetchrow(
+        """
+        SELECT feeding_schedule, walk_schedule, procedures
+        FROM pet_profiles
+        WHERE pet_id = $1
+        """,
+        pet_id,
+    )
+
+
+def _schedule_item(raw, index: int) -> dict | None:
+    try:
+        items = json.loads(raw or "[]")
+    except json.JSONDecodeError:
+        return None
+    if not isinstance(items, list) or index < 0 or index >= len(items):
+        return None
+    item = items[index]
+    return item if isinstance(item, dict) else None
+
+
+def _procedure(raw, procedure_id: str) -> dict | None:
+    try:
+        items = json.loads(raw or "[]")
+    except json.JSONDecodeError:
+        return None
+    if not isinstance(items, list):
+        return None
+    for item in items:
+        if isinstance(item, dict) and str(item.get("id") or "") == procedure_id:
+            return item
+    return None
+
+
+async def complete_feeding(pet_id: int, slot: int, day: date, by_chat_id: str, by_name: str) -> str:
+    async with get_pool().acquire() as conn:
+        async with conn.transaction():
+            await conn.execute("SELECT pg_advisory_xact_lock($1)", pet_id)
+            return await _complete_feeding(conn, pet_id, slot, day, by_chat_id, by_name)
+
+
+async def _complete_feeding(conn, pet_id: int, slot: int, day: date, by_chat_id: str, by_name: str) -> str:
+    if not await _pet_exists(conn, pet_id):
+        return "missing"
+    profile = await _profile(conn, pet_id)
+    if profile is None:
+        return "missing"
+    item = _schedule_item(profile["feeding_schedule"], slot)
+    if item is None:
+        return "missing"
+    for row in await _activities(conn, pet_id, day, "feeding"):
+        meta = _loads(row["notes"])
+        if str(meta.get("slot")) == str(slot):
+            return "already"
+    clock = str(item.get("time") or "").strip()
+    title = f"Кормление {clock}".strip()
+    notes = json.dumps(
+        {"slot": slot, "by_chat_id": by_chat_id, "by_name": by_name},
+        ensure_ascii=False,
+    )
+    await conn.execute(
+        """
+        INSERT INTO pet_activities (pet_id, category, title, notes, occurred_at)
+        VALUES ($1, 'feeding', $2, $3, $4)
+        """,
+        pet_id,
+        title[:200],
+        notes,
+        now_utc_naive(),
+    )
+    return "ok"
+
+
+async def complete_procedure(
+    pet_id: int,
+    procedure_id: str,
+    day: date,
+    by_chat_id: str,
+    by_name: str,
+) -> str:
+    async with get_pool().acquire() as conn:
+        async with conn.transaction():
+            await conn.execute("SELECT pg_advisory_xact_lock($1)", pet_id)
+            return await _complete_procedure(conn, pet_id, procedure_id, day, by_chat_id, by_name)
+
+
+async def _complete_procedure(conn, pet_id, procedure_id, day, by_chat_id, by_name) -> str:
+    if not await _pet_exists(conn, pet_id):
+        return "missing"
+    profile = await _profile(conn, pet_id)
+    if profile is None:
+        return "missing"
+    proc = _procedure(profile["procedures"], procedure_id)
+    if proc is None:
+        return "missing"
+    for row in await _activities(conn, pet_id, day, "procedure"):
+        meta = _loads(row["notes"])
+        if str(meta.get("procedure_id") or "") == procedure_id:
+            return "already"
+    title = str(proc.get("title") or "Процедура").strip() or "Процедура"
+    notes = json.dumps(
+        {
+            "procedure_id": procedure_id,
+            "by_chat_id": by_chat_id,
+            "by_name": by_name,
+        },
+        ensure_ascii=False,
+    )
+    await conn.execute(
+        """
+        INSERT INTO pet_activities (pet_id, category, title, notes, occurred_at)
+        VALUES ($1, 'procedure', $2, $3, $4)
+        """,
+        pet_id,
+        title[:200],
+        notes,
+        now_utc_naive(),
+    )
+    return "ok"
+
+
+def _walk_payload(row, status: str) -> dict:
+    meta = _loads(row["notes"]) if row is not None else {}
+    return {
+        "status": status,
+        "activity_id": None if row is None else row["id"],
+        "started_at": meta.get("started_at"),
+        "ended_at": meta.get("ended_at"),
+        "duration_sec": meta.get("duration_sec"),
+        "walker_name": meta.get("walker_name"),
+    }
+
+
+async def start_walk(pet_id: int, slot: int, day: date, by_chat_id: str, by_name: str) -> dict:
+    async with get_pool().acquire() as conn:
+        async with conn.transaction():
+            await conn.execute("SELECT pg_advisory_xact_lock($1)", pet_id)
+            return await _start_walk(conn, pet_id, slot, day, by_chat_id, by_name)
+
+
+async def _start_walk(conn, pet_id: int, slot: int, day: date, by_chat_id: str, by_name: str) -> dict:
+    if not await _pet_exists(conn, pet_id):
+        return _walk_payload(None, "missing")
+    profile = await _profile(conn, pet_id)
+    if profile is None:
+        return _walk_payload(None, "missing")
+    item = _schedule_item(profile["walk_schedule"], slot)
+    if item is None:
+        return _walk_payload(None, "missing")
+
+    active = None
+    for row in await _activities(conn, pet_id, day, "walk"):
+        meta = _loads(row["notes"])
+        if str(meta.get("slot")) != str(slot):
+            continue
+        if _walk_open(meta):
+            active = row
+            break
+        return _walk_payload(row, "finished")
+
+    if active is not None:
+        return _walk_payload(active, "active")
+
+    started = now_msk().replace(microsecond=0)
+    clock = str(item.get("time") or "").strip()
+    title = f"Прогулка {clock}".strip()
+    notes = json.dumps(
+        {
+            "slot": slot,
+            "status": "active",
+            "started_at": started.isoformat(),
+            "started_by_chat_id": by_chat_id,
+            "started_by_name": by_name,
+        },
+        ensure_ascii=False,
+    )
+    row = await conn.fetchrow(
+        """
+        INSERT INTO pet_activities (pet_id, category, title, notes, occurred_at)
+        VALUES ($1, 'walk', $2, $3, $4)
+        RETURNING id, title, notes, occurred_at
+        """,
+        pet_id,
+        title[:200],
+        notes,
+        now_utc_naive(),
+    )
+    return _walk_payload(row, "started")
+
+
+async def finish_walk(activity_id: int, by_chat_id: str, by_name: str) -> dict:
+    async with get_pool().acquire() as conn:
+        async with conn.transaction():
+            row = await conn.fetchrow(
+                """
+                SELECT id, title, notes, occurred_at, category
+                FROM pet_activities
+                WHERE id = $1
+                FOR UPDATE
+                """,
+                activity_id,
+            )
+            return await _finish_walk(conn, row, by_chat_id, by_name)
+
+
+async def _finish_walk(conn, row, by_chat_id: str, by_name: str) -> dict:
+    if row is None or row["category"] != "walk":
+        return _walk_payload(None, "missing")
+    meta = _loads(row["notes"])
+    if not meta.get("started_at"):
+        return _walk_payload(row, "missing")
+    if meta.get("ended_at"):
+        return _walk_payload(row, "finished")
+
+    ended = now_msk().replace(microsecond=0)
+    started = datetime.fromisoformat(str(meta["started_at"]))
+    if started.tzinfo is None:
+        started = started.replace(tzinfo=MSK)
+    duration = max(0, int((ended - started).total_seconds()))
+    meta.update(
+        {
+            "status": "done",
+            "ended_at": ended.isoformat(),
+            "duration_sec": duration,
+            "walker_chat_id": by_chat_id,
+            "walker_name": by_name,
+        }
+    )
+    start_label = started.astimezone(ended.tzinfo).strftime("%H:%M")
+    end_label = ended.strftime("%H:%M")
+    title = f"Прогулка {start_label}–{end_label}"
+    updated = await conn.fetchrow(
+        """
+        UPDATE pet_activities
+        SET notes = $2, title = $3
+        WHERE id = $1
+        RETURNING id, title, notes, occurred_at
+        """,
+        row["id"],
+        json.dumps(meta, ensure_ascii=False),
+        title[:200],
+    )
+    return _walk_payload(updated, "finished_now")
 
 
 async def get_user_expenses(start: date, end_exclusive: date):

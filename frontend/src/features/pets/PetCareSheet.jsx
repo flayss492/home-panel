@@ -45,7 +45,7 @@ export default function PetCareSheet({ open, kind, data, onClose }) {
               data.walk_slots.map((slot) => (
                 <li key={slot.slot_index} className={slot.done ? 'pet-care-sheet__row--done' : ''}>
                   <span>{formatSlotWalk(slot)}</span>
-                  <span className="pet-care-sheet__state">{slot.done ? 'Сделано' : 'По плану'}</span>
+                  <span className="pet-care-sheet__state">{walkState(slot)}</span>
                 </li>
               ))
             )}
@@ -58,6 +58,15 @@ export default function PetCareSheet({ open, kind, data, onClose }) {
       </div>
     </div>
   )
+}
+
+function walkState(slot) {
+  if (slot.in_progress) return 'Идёт'
+  if (!slot.done) return 'По плану'
+  const parts = ['Сделано']
+  if (slot.walker_name) parts.push(slot.walker_name)
+  if (slot.walked_min != null) parts.push(`${slot.walked_min} мин`)
+  return parts.join(' · ')
 }
 
 function ProcedureBody({ proc }) {

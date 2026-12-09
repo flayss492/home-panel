@@ -25,6 +25,10 @@ def deliver(reminder: Reminder) -> None:
     }
     if reminder.task_id:
         payload["task_id"] = reminder.task_id
+    for field in ("pet_id", "slot", "procedure_id", "action_day"):
+        value = getattr(reminder, field)
+        if value:
+            payload[field] = value
     request = urllib.request.Request(
         settings.bot_notify_url,
         data=json.dumps(payload, ensure_ascii=False).encode(),

@@ -127,11 +127,14 @@ export default function PetsPage() {
                   <button
                     type="button"
                     className={`pet-plan__chip pet-plan__chip--walk${slot.done ? ' pet-plan__chip--done' : ''}`}
-                    disabled={slot.done || logAct.isPending}
+                    disabled={slot.done || slot.in_progress || logAct.isPending}
                     onClick={() => logSlot('walk', slot.slot_index)}
                   >
                     <Footprints size={16} aria-hidden />
-                    <span>{formatSlotWalk(slot)}</span>
+                    <span>
+                      {formatSlotWalk(slot)}
+                      {slot.in_progress ? ' · идёт' : ''}
+                    </span>
                   </button>
                 </li>
               ))}

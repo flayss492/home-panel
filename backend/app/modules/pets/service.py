@@ -294,25 +294,56 @@ def _today_activities(db: Session, pet_id: int) -> list[PetActivity]:
     return list(db.scalars(q).all())
 
 
+def _walk_open(meta: dict[str, Any]) -> bool:
+    return meta.get("status") == "active" and not meta.get("ended_at")
+
+
 def slots_with_status(
     activities: list[PetActivity],
     category: str,
     slots: list[dict[str, Any]],
 ) -> list[dict[str, Any]]:
     done_indexes: set[int] = set()
+    open_indexes: set[int] = set()
+    finished_meta: dict[int, dict[str, Any]] = {}
     for row in activities:
         if row.category != category:
             continue
         meta = _parse_activity_meta(row.notes)
-        if "slot" in meta:
-            try:
-                done_indexes.add(int(meta["slot"]))
-            except (TypeError, ValueError):
-                pass
+        if "slot" not in meta:
+            continue
+        try:
+            index = int(meta["slot"])
+        except (TypeError, ValueError):
+            continue
+        if category == "walk" and _walk_open(meta):
+            open_indexes.add(index)
+            continue
+        done_indexes.add(index)
+        finished_meta.setdefault(index, meta)
     result = []
     for i, slot in enumerate(slots):
-        result.append({**slot, "slot_index": i, "done": i in done_indexes})
+        extra: dict[str, Any] = {}
+        if category == "walk":
+            meta = finished_meta.get(i) or {}
+            name = meta.get("walker_name")
+            extra["walker_name"] = name if isinstance(name, str) and name else None
+            extra["walked_min"] = _walked_minutes(meta.get("duration_sec"))
+            extra["in_progress"] = i in open_indexes and i not in done_indexes
+        result.append({**slot, "slot_index": i, "done": i in done_indexes, **extra})
     return result
+
+
+def _walked_minutes(raw: Any) -> int | None:
+    try:
+        seconds = int(raw)
+    except (TypeError, ValueError):
+        return None
+    if seconds < 0:
+        return None
+    if seconds == 0:
+        return 0
+    return max(1, round(seconds / 60))
 
 
 def procedures_today_status(
@@ -356,8 +387,12 @@ def day_stats(db: Session, pet_id: int) -> dict[str, int]:
         .group_by(PetActivity.category)
     )
     counts = {cat: int(n) for cat, n in db.execute(base).all()}
+    open_walks = 0
+    for row in _today_activities(db, pet_id):
+        if row.category == "walk" and _walk_open(_parse_activity_meta(row.notes)):
+            open_walks += 1
     feedings = counts.get("feeding", 0)
-    walks = counts.get("walk", 0)
+    walks = max(0, counts.get("walk", 0) - open_walks)
     total_logged = sum(counts.values())
     return {
         "feedings_today": feedings,

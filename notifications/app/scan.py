@@ -238,6 +238,8 @@ def _done_keys(conn, today) -> set[tuple]:
         if not isinstance(meta, dict):
             continue
         if row["category"] in {"feeding", "walk"} and "slot" in meta:
+            if row["category"] == "walk" and _walk_still_going(meta):
+                continue
             keys.add((row["pet_id"], row["category"], str(meta["slot"]), day.isoformat()))
         if row["category"] == "procedure" and meta.get("procedure_id"):
             keys.add((row["pet_id"], "procedure", str(meta["procedure_id"]), day.isoformat()))
@@ -290,6 +292,10 @@ def _pets(conn, now: datetime, today) -> list[Reminder]:
     return found
 
 
+def _walk_still_going(meta: dict) -> bool:
+    return meta.get("status") == "active" and not meta.get("ended_at")
+
+
 def _grams(slot: dict):
     try:
         grams = float(slot.get("grams"))
@@ -317,25 +323,26 @@ def _slots(raw, *, pet_id, name, kind, now, today, done, detail_of) -> list[Remi
     for index, slot in enumerate(slots):
         if not isinstance(slot, dict):
             continue
-        for offset in (0, 1):
-            day = today + timedelta(days=offset)
-            occurrence = at_msk(day, str(slot.get("time") or ""))
-            if occurrence is None or occurrence <= now - timedelta(minutes=1):
-                continue
-            if (pet_id, kind, str(index), day.isoformat()) in done:
-                continue
-            found.extend(
-                reminders_for_flags(
-                    now=now,
-                    occurrence=occurrence,
-                    kind=kind,
-                    ident=f"{pet_id}:{index}:{day.isoformat()}",
-                    title=name,
-                    detail=detail_of(slot),
-                    flags={},
-                    always=("1h", "5m"),
-                )
+        occurrence = at_msk(today, str(slot.get("time") or ""))
+        if occurrence is None:
+            continue
+        if (pet_id, kind, str(index), today.isoformat()) in done:
+            continue
+        found.extend(
+            reminders_for_flags(
+                now=now,
+                occurrence=occurrence,
+                kind=kind,
+                ident=f"{pet_id}:{index}:{today.isoformat()}",
+                title=name,
+                detail=detail_of(slot),
+                flags={},
+                always=("due",),
+                pet_id=str(pet_id),
+                slot=str(index),
+                action_day=today.isoformat(),
             )
+        )
     return found
 
 
@@ -354,26 +361,30 @@ def _procedures(raw, pet_id, name, now, today, done) -> list[Reminder]:
         proc_id = str(proc.get("id") or "").strip()
         if not title or not proc_id:
             continue
+        if proc.get("notify_enabled") is not True and proc.get("notify_enabled") != 1:
+            continue
         description = str(proc.get("description") or "").strip()
         detail = name if not description else f"{name} · {description[:180]}"
-        for offset in (0, 1):
-            day = today + timedelta(days=offset)
-            if not procedure_on(proc, day):
-                continue
-            occurrence = at_msk(day, str(proc.get("time") or ""))
-            if occurrence is None or occurrence <= now - timedelta(minutes=1):
-                continue
-            if (pet_id, "procedure", proc_id, day.isoformat()) in done:
-                continue
-            found.extend(
-                reminders_for_flags(
-                    now=now,
-                    occurrence=occurrence,
-                    kind="procedure",
-                    ident=f"{pet_id}:{proc_id}:{day.isoformat()}",
-                    title=title,
-                    detail=detail,
-                    flags=proc,
-                )
+        if not procedure_on(proc, today):
+            continue
+        occurrence = at_msk(today, str(proc.get("time") or ""))
+        if occurrence is None:
+            continue
+        if (pet_id, "procedure", proc_id, today.isoformat()) in done:
+            continue
+        found.extend(
+            reminders_for_flags(
+                now=now,
+                occurrence=occurrence,
+                kind="procedure",
+                ident=f"{pet_id}:{proc_id}:{today.isoformat()}",
+                title=title,
+                detail=detail,
+                flags={},
+                always=("due",),
+                pet_id=str(pet_id),
+                procedure_id=proc_id,
+                action_day=today.isoformat(),
             )
+        )
     return found

@@ -256,7 +256,9 @@ export default function PetSettingsModal({ open, initial, busy, onClose, onSave 
 
           <section className="pet-settings-section">
             <h3 className="pet-settings-section__title">Расписание кормлений</h3>
-            <p className="pet-settings-section__hint">Напоминание в Telegram за час и за 5 минут.</p>
+            <p className="pet-settings-section__hint">
+              Напоминание в Telegram в момент кормления, с кнопкой «Выполнено».
+            </p>
             <ul className="pet-slot-editor">
               {form.feeding_schedule.map((slot, i) => (
                 <li key={i}>
@@ -282,7 +284,9 @@ export default function PetSettingsModal({ open, initial, busy, onClose, onSave 
 
           <section className="pet-settings-section">
             <h3 className="pet-settings-section__title">Расписание прогулок</h3>
-            <p className="pet-settings-section__hint">Напоминание в Telegram за час и за 5 минут.</p>
+            <p className="pet-settings-section__hint">
+              Напоминание в Telegram в момент прогулки: в сообщении можно начать и закончить прогулку.
+            </p>
             {form.walk_schedule.length === 0 ? (
               <p className="pet-settings-section__hint">Прогулки отключены — укажите число больше нуля.</p>
             ) : (
@@ -440,6 +444,8 @@ function ProcedureCardFields({ proc, index, onChange, onToggleWeekday, onRemove 
         id={`proc-notify-${proc.id}`}
         value={proc}
         onChange={(next) => onChange(index, next)}
+        hideLeads
+        hint="Сообщение придёт в момент процедуры, с кнопкой «Выполнено»."
       />
     </>
   )

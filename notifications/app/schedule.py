@@ -12,6 +12,9 @@ UTC = ZoneInfo("UTC")
 
 OVERDUE_STEP = timedelta(minutes=30)
 
+# Одно напоминание в момент срока и до конца этого дня по Москве.
+DUE_LEAD = "due"
+
 LEADS: dict[str, tuple[timedelta, timedelta]] = {
     "24h": (timedelta(hours=24), timedelta(hours=2)),
     "1h": (timedelta(hours=1), timedelta(minutes=30)),
@@ -44,6 +47,10 @@ class Reminder:
     detail: str
     chat_id: str = ""
     task_id: str = ""
+    pet_id: str = ""
+    slot: str = ""
+    procedure_id: str = ""
+    action_day: str = ""
 
 
 def overdue_slot(now: datetime, occurrence: datetime) -> datetime | None:
@@ -59,6 +66,12 @@ def overdue_slot(now: datetime, occurrence: datetime) -> datetime | None:
 
 
 def lead_is_due(now: datetime, occurrence: datetime, lead: str) -> bool:
+    if lead == DUE_LEAD:
+        if now < occurrence:
+            return False
+        local = occurrence.astimezone(MSK)
+        day_end = datetime(local.year, local.month, local.day, tzinfo=MSK) + timedelta(days=1)
+        return now < day_end
     offset, catchup = LEADS[lead]
     start = occurrence - offset
     end = min(start + catchup, occurrence)
@@ -143,6 +156,10 @@ def reminders_for_flags(
     always: tuple[str, ...] | None = None,
     chat_id: str = "",
     task_id: str = "",
+    pet_id: str = "",
+    slot: str = "",
+    procedure_id: str = "",
+    action_day: str = "",
 ) -> list[Reminder]:
     found: list[Reminder] = []
     for lead in _selected_leads(flags, always=always):
@@ -158,6 +175,10 @@ def reminders_for_flags(
                 detail=detail,
                 chat_id=chat_id,
                 task_id=task_id,
+                pet_id=pet_id,
+                slot=slot,
+                procedure_id=procedure_id,
+                action_day=action_day,
             )
         )
     return found
