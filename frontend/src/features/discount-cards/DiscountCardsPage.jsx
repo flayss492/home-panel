@@ -1,7 +1,8 @@
-import { useMemo, useState } from 'react'
-import { CreditCard, ImagePlus } from 'lucide-react'
+import { useEffect, useMemo, useState } from 'react'
+import { ChevronRight, ImagePlus } from 'lucide-react'
 import { Empty, FormFeedback, LoadError, Loading, PageHead } from '../../components/ui/Parts'
-import { discountCardPhotoUrl, discountCards } from './api'
+import { discountCards } from './api'
+import DiscountCardViewer from './DiscountCardViewer'
 
 export default function DiscountCardsPage() {
   const listQ = discountCards.useList()
@@ -11,11 +12,21 @@ export default function DiscountCardsPage() {
   const [previewUrl, setPreviewUrl] = useState(null)
   const [formError, setFormError] = useState(null)
   const [fileInputKey, setFileInputKey] = useState(0)
+  const [openCard, setOpenCard] = useState(null)
 
   const sorted = useMemo(() => {
     const rows = listQ.data ?? []
     return [...rows].sort((a, b) => a.shop_name.localeCompare(b.shop_name, 'ru'))
   }, [listQ.data])
+
+  useEffect(() => {
+    if (!openCard) return undefined
+    const onKeyDown = (event) => {
+      if (event.key === 'Escape') setOpenCard(null)
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [openCard])
 
   const onPickFile = (event) => {
     const picked = event.target.files?.[0] ?? null
@@ -40,12 +51,15 @@ export default function DiscountCardsPage() {
     upload.mutate(
       { shopName: name, file },
       {
-        onSuccess: () => {
+        onSuccess: (saved) => {
           setShopName('')
           setFile(null)
           if (previewUrl) URL.revokeObjectURL(previewUrl)
           setPreviewUrl(null)
           setFileInputKey((v) => v + 1)
+          if (openCard && saved?.shop_name?.toLowerCase() === openCard.shop_name.toLowerCase()) {
+            setOpenCard(saved)
+          }
         },
         onError: (error) => setFormError(error),
       },
@@ -100,24 +114,23 @@ export default function DiscountCardsPage() {
       {sorted.length === 0 ? (
         <Empty>Карт пока нет — добавьте через форму выше или командой /add_discount_card в боте.</Empty>
       ) : (
-        <ul className="dc-grid">
+        <ul className="dc-list">
           {sorted.map((card) => (
-            <li key={card.id} className="dc-card">
-              <div className="dc-card__media">
-                <img
-                  src={discountCardPhotoUrl(card.id)}
-                  alt={`Карта ${card.shop_name}`}
-                  loading="lazy"
-                />
-              </div>
-              <div className="dc-card__meta">
-                <CreditCard size={16} aria-hidden />
-                <span>{card.shop_name}</span>
-              </div>
+            <li key={card.id}>
+              <button
+                type="button"
+                className="dc-list__item"
+                onClick={() => setOpenCard(card)}
+              >
+                <span className="dc-list__name">{card.shop_name}</span>
+                <ChevronRight size={18} className="dc-list__chev" aria-hidden />
+              </button>
             </li>
           ))}
         </ul>
       )}
+
+      <DiscountCardViewer card={openCard} onClose={() => setOpenCard(null)} />
     </div>
   )
 }
