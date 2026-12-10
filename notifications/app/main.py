@@ -74,6 +74,8 @@ def _retry_digest(job: DigestJob, status: int) -> None:
 
 
 def _run_digests(conn) -> None:
+    if not settings.expense_digest_enabled:
+        return
     now_ts = time.time()
     for job in due_digests():
         with _digest_lock:
