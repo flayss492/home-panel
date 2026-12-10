@@ -4,15 +4,14 @@ import {
   endOfMonth,
   endOfWeek,
   format,
-  isSameDay,
   isSameMonth,
   isToday,
-  parseISO,
   startOfMonth,
   startOfWeek,
 } from 'date-fns'
 import { ru } from 'date-fns/locale'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
+import { eventInstant, moscowDateKey } from '../../lib/format'
 import { eventColorCss } from './eventColors'
 
 const WEEKDAYS = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс']
@@ -30,7 +29,8 @@ export default function EventsCalendar({
   const days = eachDayOfInterval({ start: gridStart, end: gridEnd })
 
   const byDay = events.reduce((acc, ev) => {
-    const key = ev.starts_at?.slice(0, 10)
+    const instant = eventInstant(ev.starts_at)
+    const key = instant ? moscowDateKey(instant) : null
     if (!key) return acc
     ;(acc[key] ||= []).push(ev)
     return acc
@@ -112,8 +112,9 @@ export default function EventsCalendar({
 
 export function dayEventsFor(events, day) {
   if (!day) return []
+  const target = format(day, 'yyyy-MM-dd')
   return events.filter((ev) => {
-    const d = parseISO(ev.starts_at)
-    return isSameDay(d, day)
+    const instant = eventInstant(ev.starts_at)
+    return instant != null && moscowDateKey(instant) === target
   })
 }

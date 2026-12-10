@@ -5,15 +5,15 @@ from aiogram.types import Message
 
 from app.database.queries import get_events_between, get_tasks_for_day
 from app.keyboards.reports import get_tasks_week_keyboard
-from app.utils.pets import MSK, msk_day_bounds_utc_naive, today_msk
+from app.utils.pets import MSK, UTC, msk_day_bounds_utc_naive, today_msk
 from app.utils.telegram_text import answer_html_chunks
 
 
 def _msk_label(moment: datetime) -> str:
+    """starts_at в базе — UTC без пояса."""
     if moment.tzinfo is None:
-        moment = moment.replace(tzinfo=MSK)
-    local = moment.astimezone(MSK)
-    return local.strftime("%d.%m.%Y %H:%M")
+        moment = moment.replace(tzinfo=UTC)
+    return moment.astimezone(MSK).strftime("%d.%m.%Y %H:%M")
 
 
 def _task_time_label(due_time: time | None) -> str:

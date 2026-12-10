@@ -1,4 +1,5 @@
-from datetime import date, datetime, time
+from datetime import date, datetime, timedelta
+from zoneinfo import ZoneInfo
 
 from fastapi import APIRouter, Depends, Query
 from sqlalchemy import select
@@ -11,6 +12,18 @@ from app.modules.events.models import Event
 from app.modules.events.schemas import EventCreate, EventRead, EventUpdate
 
 router = APIRouter(prefix="/api/events", tags=["События"], dependencies=[Depends(current_user)])
+
+MSK = ZoneInfo("Europe/Moscow")
+UTC = ZoneInfo("UTC")
+
+
+def _msk_day_bounds_utc_naive(day: date) -> tuple[datetime, datetime]:
+    start = datetime(day.year, day.month, day.day, tzinfo=MSK)
+    end = start + timedelta(days=1)
+    return (
+        start.astimezone(UTC).replace(tzinfo=None),
+        end.astimezone(UTC).replace(tzinfo=None),
+    )
 
 
 @router.get("", response_model=list[EventRead])
@@ -26,11 +39,12 @@ def list_events(
     if not all_users:
         q = q.where(Event.owner_chat_id == user.chat_id)
     if from_date is not None and to_date is not None:
-        start = datetime.combine(from_date, time.min)
-        end = datetime.combine(to_date, time.max)
-        q = q.where(Event.starts_at >= start, Event.starts_at <= end)
+        start, _ = _msk_day_bounds_utc_naive(from_date)
+        _, end = _msk_day_bounds_utc_naive(to_date)
+        q = q.where(Event.starts_at >= start, Event.starts_at < end)
     elif upcoming is not False:
-        q = q.where(Event.starts_at >= datetime.combine(datetime.now().date(), time.min))
+        start, _ = _msk_day_bounds_utc_naive(datetime.now(MSK).date())
+        q = q.where(Event.starts_at >= start)
     return db.scalars(q.order_by(Event.starts_at)).all()
 
 

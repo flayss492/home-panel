@@ -1,6 +1,22 @@
 from datetime import datetime
+from zoneinfo import ZoneInfo
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, field_serializer, field_validator
+
+UTC = ZoneInfo("UTC")
+
+
+def naive_utc(value: datetime) -> datetime:
+    """В базе события хранятся как UTC без пояса."""
+    if value.tzinfo is None:
+        return value
+    return value.astimezone(UTC).replace(tzinfo=None)
+
+
+def aware_utc(value: datetime) -> datetime:
+    if value.tzinfo is None:
+        return value.replace(tzinfo=UTC)
+    return value.astimezone(UTC)
 
 
 ALLOWED_EVENT_COLORS = frozenset({"sky", "mint", "lavender", "coral", "amber", "rose", "slate"})
@@ -49,6 +65,11 @@ class EventCreate(BaseModel):
         s = v.strip()
         return s or None
 
+    @field_validator("starts_at")
+    @classmethod
+    def store_starts_at_utc(cls, v: datetime) -> datetime:
+        return naive_utc(v)
+
 
 class EventUpdate(BaseModel):
     title: str | None = Field(default=None, min_length=1, max_length=200)
@@ -89,9 +110,20 @@ class EventUpdate(BaseModel):
         s = v.strip()
         return s or None
 
+    @field_validator("starts_at")
+    @classmethod
+    def store_starts_at_utc(cls, v: datetime | None) -> datetime | None:
+        if v is None:
+            return None
+        return naive_utc(v)
+
 
 class EventRead(EventCreate):
     model_config = ConfigDict(from_attributes=True)
     id: int
     owner_chat_id: str | None = None
     created_at: datetime
+
+    @field_serializer("starts_at", "created_at")
+    def serialize_utc(self, value: datetime) -> datetime:
+        return aware_utc(value)
