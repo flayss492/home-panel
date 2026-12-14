@@ -44,6 +44,17 @@ async def find_user_by_username(username: str):
     )
 
 
+async def get_user_by_id(user_id: int):
+    return await get_pool().fetchrow(
+        """
+        SELECT user_id, username, first_name
+        FROM users
+        WHERE user_id = $1
+        """,
+        user_id,
+    )
+
+
 async def create_shopping_list(owner_chat_id: str, items: list[str]) -> int:
     async with get_pool().acquire() as conn:
         async with conn.transaction():

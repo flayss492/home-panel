@@ -18,7 +18,8 @@ from app.keyboards.main import get_main_keyboard
 from app.keyboards.shopping import (
     get_shopping_keyboard,
     format_shopping_list,
-    get_share_users_keyboard
+    get_share_users_keyboard,
+    format_share_user_label,
 )
 
 from app.database.models import telegram_chat_id
@@ -37,6 +38,7 @@ from app.database.shopping_queries import (
     remove_list_member,
     get_shopping_list_info,
     get_share_candidates,
+    get_user_by_id,
     add_shopping_items,
     delete_shopping_message
 )
@@ -74,6 +76,57 @@ def parse_items(text: str) -> list[str]:
         )
 
     return items
+
+
+async def get_eligible_share_users(owner_user_id: int, list_id: int):
+    users = await get_share_candidates(owner_user_id)
+    eligible = []
+
+    for user_id, username, first_name in users:
+        if user_id not in ALLOWED_USERS:
+            continue
+        if await is_list_member(list_id, user_id):
+            continue
+        eligible.append((user_id, username, first_name))
+
+    return eligible
+
+
+async def refresh_share_picker_message(
+    callback: CallbackQuery,
+    list_id: int,
+    owner_user_id: int,
+) -> None:
+    remaining = await get_eligible_share_users(owner_user_id, list_id)
+
+    if not remaining:
+        try:
+            await callback.message.delete()
+        except (TelegramBadRequest, TelegramForbiddenError) as error:
+            logging.warning(
+                "Не удалось удалить сообщение выбора получателей для списка %s: %s",
+                list_id,
+                error,
+            )
+        return
+
+    try:
+        await callback.message.edit_reply_markup(
+            reply_markup=get_share_users_keyboard(remaining, list_id)
+        )
+    except TelegramBadRequest as error:
+        if "message is not modified" not in str(error).lower():
+            logging.warning(
+                "Не удалось обновить кнопки выбора получателей для списка %s: %s",
+                list_id,
+                error,
+            )
+    except TelegramForbiddenError as error:
+        logging.warning(
+            "Нет доступа к сообщению выбора получателей для списка %s: %s",
+            list_id,
+            error,
+        )
 
 
 async def refresh_list_messages(bot, list_id: int):
@@ -341,13 +394,10 @@ async def shopping_share_handler(callback: CallbackQuery):
         await callback.answer("Только создатель списка может делиться им.", show_alert=True)
         return
 
-    users = await get_share_candidates(callback.from_user.id)
-
-    # Показываем только пользователей, которым разрешён доступ к боту.
-    users = [
-        user for user in users
-        if user[0] in ALLOWED_USERS
-    ]
+    users = await get_eligible_share_users(
+        callback.from_user.id,
+        list_id,
+    )
 
     if not users:
         await callback.answer("Пока нет других пользователей, которым доступен бот.", show_alert=True)
@@ -387,8 +437,23 @@ async def shopping_invite_handler(callback: CallbackQuery):
         return
 
     if await is_list_member(list_id, target_id):
-        await callback.answer("Этот пользователь уже участвует в списке.", show_alert=True)
+        await refresh_share_picker_message(
+            callback,
+            list_id,
+            callback.from_user.id,
+        )
+        await callback.answer("Этот пользователь уже участвует в списке.")
         return
+
+    target_user = await get_user_by_id(target_id)
+    if target_user:
+        target_label = format_share_user_label(
+            target_user["user_id"],
+            target_user["username"],
+            target_user["first_name"],
+        )
+    else:
+        target_label = format_share_user_label(target_id, None, None)
 
     await add_list_member(list_id, target_id)
     await notify_shopping_list(list_id)
@@ -413,7 +478,13 @@ async def shopping_invite_handler(callback: CallbackQuery):
 
     await refresh_list_messages(callback.bot, list_id)
 
-    await callback.answer("Список отправлен!")
+    await refresh_share_picker_message(
+        callback,
+        list_id,
+        callback.from_user.id,
+    )
+
+    await callback.answer(f"Список отправлен: {target_label}")
 
 
 @router.callback_query(F.data.startswith("shop:cancel_share:"))

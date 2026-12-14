@@ -70,16 +70,23 @@ def format_shopping_list(items, list_id: int):
 
     return "\n".join(lines)
 
+def format_share_user_label(
+    user_id: int,
+    username: str | None,
+    first_name: str | None,
+) -> str:
+    if username:
+        return f"@{username}"
+    if first_name:
+        return first_name
+    return f"ID {user_id}"
+
+
 def get_share_users_keyboard(users, list_id: int):
     buttons = []
 
     for user_id, username, first_name in users:
-        if username:
-            title = f"@{username}"
-        elif first_name:
-            title = first_name
-        else:
-            title = f"ID {user_id}"
+        title = format_share_user_label(user_id, username, first_name)
 
         buttons.append([
             InlineKeyboardButton(
