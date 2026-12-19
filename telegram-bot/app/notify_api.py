@@ -11,7 +11,7 @@ from aiogram.exceptions import TelegramAPIError
 from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup
 
 from app.config import NOTIFY_TOKEN
-from app.keyboards.pets import feeding_done_keyboard, procedure_done_keyboard, walk_start_keyboard
+from app.keyboards.pets import feeding_done_keyboard, procedure_done_keyboard, walk_done_keyboard
 
 log = logging.getLogger(__name__)
 
@@ -169,7 +169,7 @@ def _keyboard(kind, task_id, pet_id, slot, procedure_id, action_day):
     if kind == "procedure" and procedure_id:
         return procedure_done_keyboard(pet_id, procedure_id, action_day)
     if kind == "walk" and slot != "":
-        return walk_start_keyboard(pet_id, slot, action_day)
+        return walk_done_keyboard(pet_id, slot, action_day)
     return None
 
 

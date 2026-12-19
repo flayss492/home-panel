@@ -27,18 +27,5 @@ def procedure_done_keyboard(
     return _markup("Выполнено", f"pp:{pet_id}:{procedure_id}:{_day(action_day)}")
 
 
-def walk_start_keyboard(pet_id: str, slot: str, action_day: str) -> InlineKeyboardMarkup | None:
-    return _markup("Начать прогулку", f"ps:{pet_id}:{slot}:{_day(action_day)}")
-
-
-def walk_finish_keyboard(activity_id: int) -> InlineKeyboardMarkup:
-    return InlineKeyboardMarkup(
-        inline_keyboard=[
-            [
-                InlineKeyboardButton(
-                    text="Закончить прогулку",
-                    callback_data=f"pe:{activity_id}",
-                )
-            ]
-        ]
-    )
+def walk_done_keyboard(pet_id: str, slot: str, action_day: str) -> InlineKeyboardMarkup | None:
+    return _markup("Выполнено", f"pw:{pet_id}:{slot}:{_day(action_day)}")

@@ -6,6 +6,7 @@ import { PET_DISPLAY_NAME, petHome } from './api'
 import PetCareSheet from './PetCareSheet'
 import PetSettingsModal from './PetSettingsModal'
 import PuppyRive from './PuppyRive'
+import { formatPetAgeLabel } from './petAge'
 import { formatSlotFeeding, formatSlotWalk } from './petSchedule'
 
 function formatKg(n) {
@@ -58,6 +59,7 @@ export default function PetsPage() {
 
   const feedDone = data?.feeding_slots?.filter((s) => s.done).length ?? 0
   const walkDone = data?.walk_slots?.filter((s) => s.done).length ?? 0
+  const ageLabel = formatPetAgeLabel(data)
 
   return (
     <>
@@ -86,6 +88,7 @@ export default function PetsPage() {
             <div className="pet-hero__glow" aria-hidden />
             <p className="pet-hero__tag">наш друг</p>
             <h2 className="pet-hero__name">{PET_DISPLAY_NAME}</h2>
+            {ageLabel ? <p className="pet-hero__age">{ageLabel}</p> : null}
             <PuppyRive />
           </section>
 

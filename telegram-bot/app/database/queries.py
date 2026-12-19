@@ -174,6 +174,83 @@ async def _complete_feeding(conn, pet_id: int, slot: int, day: date, by_chat_id:
     return "ok"
 
 
+async def complete_walk(pet_id: int, slot: int, day: date, by_chat_id: str, by_name: str) -> str:
+    async with get_pool().acquire() as conn:
+        async with conn.transaction():
+            await conn.execute("SELECT pg_advisory_xact_lock($1)", pet_id)
+            return await _complete_walk(conn, pet_id, slot, day, by_chat_id, by_name)
+
+
+async def _complete_walk(conn, pet_id: int, slot: int, day: date, by_chat_id: str, by_name: str) -> str:
+    if not await _pet_exists(conn, pet_id):
+        return "missing"
+    profile = await _profile(conn, pet_id)
+    if profile is None:
+        return "missing"
+    item = _schedule_item(profile["walk_schedule"], slot)
+    if item is None:
+        return "missing"
+    open_row = None
+    for row in await _activities(conn, pet_id, day, "walk"):
+        meta = _loads(row["notes"])
+        if str(meta.get("slot")) != str(slot):
+            continue
+        if _walk_open(meta):
+            open_row = row
+            break
+        return "already"
+    clock = str(item.get("time") or "").strip()
+    notes: dict = {"slot": slot, "by_chat_id": by_chat_id, "by_name": by_name, "walker_name": by_name}
+    try:
+        minutes = int(item.get("duration_min"))
+    except (TypeError, ValueError):
+        minutes = 0
+    if minutes > 0:
+        notes["duration_sec"] = minutes * 60
+    if open_row is not None:
+        meta = _loads(open_row["notes"])
+        meta.update(
+            {
+                "status": "done",
+                "ended_at": now_msk().replace(microsecond=0).isoformat(),
+                "walker_chat_id": by_chat_id,
+                "walker_name": by_name,
+            }
+        )
+        if not meta.get("duration_sec"):
+            started_raw = meta.get("started_at")
+            if started_raw:
+                ended = now_msk().replace(microsecond=0)
+                started = datetime.fromisoformat(str(started_raw))
+                if started.tzinfo is None:
+                    started = started.replace(tzinfo=MSK)
+                meta["duration_sec"] = max(0, int((ended - started).total_seconds()))
+            elif minutes > 0:
+                meta["duration_sec"] = minutes * 60
+        await conn.execute(
+            """
+            UPDATE pet_activities
+            SET notes = $2
+            WHERE id = $1
+            """,
+            open_row["id"],
+            json.dumps(meta, ensure_ascii=False),
+        )
+        return "ok"
+    title = f"Прогулка {clock}".strip()
+    await conn.execute(
+        """
+        INSERT INTO pet_activities (pet_id, category, title, notes, occurred_at)
+        VALUES ($1, 'walk', $2, $3, $4)
+        """,
+        pet_id,
+        title[:200],
+        json.dumps(notes, ensure_ascii=False),
+        now_utc_naive(),
+    )
+    return "ok"
+
+
 async def complete_procedure(
     pet_id: int,
     procedure_id: str,

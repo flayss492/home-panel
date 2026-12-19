@@ -69,6 +69,9 @@ async def lifespan(_: FastAPI):
                 "ALTER TABLE pet_profiles ADD COLUMN IF NOT EXISTS procedures TEXT DEFAULT '[]'"
             )
         )
+        conn.execute(
+            text("ALTER TABLE pets ADD COLUMN IF NOT EXISTS birth_date DATE")
+        )
         for statement in (
             "ALTER TABLE tasks ADD COLUMN IF NOT EXISTS notify_enabled BOOLEAN NOT NULL DEFAULT FALSE",
             "ALTER TABLE tasks ADD COLUMN IF NOT EXISTS notify_24h BOOLEAN NOT NULL DEFAULT FALSE",

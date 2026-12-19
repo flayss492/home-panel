@@ -115,6 +115,8 @@ class PetDayStats(BaseModel):
 
 class PetHomeRead(BaseModel):
     pet_id: int
+    birth_date: date | None = None
+    age_label: str | None = None
     weight_kg: float | None = None
     portion_weight_g: float | None = None
     feedings_per_day: int = 2
@@ -151,6 +153,7 @@ class PetProcedureInput(BaseModel):
 
 
 class PetHomeUpdate(BaseModel):
+    birth_date: date | None = None
     weight_kg: float | None = None
     portion_weight_g: float | None = None
     feedings_per_day: int | None = Field(default=None, ge=1, le=12)

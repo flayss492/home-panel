@@ -4,7 +4,7 @@ from __future__ import annotations
 import json
 import re
 import uuid
-from datetime import datetime, timedelta
+from datetime import date, datetime, timedelta
 from typing import Any
 from zoneinfo import ZoneInfo
 
@@ -30,6 +30,52 @@ def _msk_day_bounds_utc_naive() -> tuple[datetime, datetime]:
 
 def now_msk() -> datetime:
     return datetime.now(MSK)
+
+
+def today_msk() -> date:
+    return now_msk().date()
+
+
+def _ru_plural(n: int, one: str, few: str, many: str) -> str:
+    n = abs(int(n))
+    if 11 <= n % 100 <= 14:
+        return many
+    rem = n % 10
+    if rem == 1:
+        return one
+    if 2 <= rem <= 4:
+        return few
+    return many
+
+
+def pet_age_label(birth_date: date | None, when: date | None = None) -> str | None:
+    if birth_date is None:
+        return None
+    today = when or today_msk()
+    if birth_date > today:
+        return None
+    total_days = (today - birth_date).days
+    if total_days < 0:
+        return None
+    if total_days < 14:
+        return f"{total_days} {_ru_plural(total_days, 'день', 'дня', 'дней')}"
+
+    years = today.year - birth_date.year
+    months = today.month - birth_date.month
+    if today.day < birth_date.day:
+        months -= 1
+    if months < 0:
+        years -= 1
+        months += 12
+
+    if years >= 1:
+        y_part = f"{years} {_ru_plural(years, 'год', 'года', 'лет')}"
+        if months > 0:
+            return f"{y_part} {months} {_ru_plural(months, 'месяц', 'месяца', 'месяцев')}"
+        return y_part
+    if months >= 1:
+        return f"{months} {_ru_plural(months, 'месяц', 'месяца', 'месяцев')}"
+    return f"{total_days} {_ru_plural(total_days, 'день', 'дня', 'дней')}"
 
 
 def parse_commands(raw: str | None) -> list[str]:
@@ -326,7 +372,7 @@ def slots_with_status(
         extra: dict[str, Any] = {}
         if category == "walk":
             meta = finished_meta.get(i) or {}
-            name = meta.get("walker_name")
+            name = meta.get("walker_name") or meta.get("by_name")
             extra["walker_name"] = name if isinstance(name, str) and name else None
             extra["walked_min"] = _walked_minutes(meta.get("duration_sec"))
             extra["in_progress"] = i in open_indexes and i not in done_indexes

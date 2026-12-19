@@ -10,6 +10,8 @@ export const CATEGORIES = {
   clothing: '🛍 Покупки и одежда',
   health: '💊 Здоровье и аптека',
   sport: '🏃 Спорт',
+  household: '🏡 Бытовые товары для дома',
+  gadgets: '🔌 Гаджеты и бытовая техника',
   entertainment: '🎮 Развлечения',
   gifts: '🎁 Подарки',
   travel: '✈️ Путешествия',

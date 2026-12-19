@@ -9,6 +9,7 @@ import {
   resizeFeedingSlots,
   resizeWalkSlots,
 } from './petSchedule'
+import { birthDateToInputValue } from './petAge'
 
 function newProcedure() {
   return {
@@ -27,6 +28,7 @@ function newProcedure() {
 
 export default function PetSettingsModal({ open, initial, busy, onClose, onSave }) {
   const [form, setForm] = useState({
+    birth_date: '',
     weight_kg: '',
     portion_weight_g: '',
     feedings_per_day: '2',
@@ -42,6 +44,7 @@ export default function PetSettingsModal({ open, initial, busy, onClose, onSave 
     if (!open || !initial) return
     const portion = initial.portion_weight_g ?? 150
     setForm({
+      birth_date: birthDateToInputValue(initial.birth_date),
       weight_kg: initial.weight_kg != null ? String(initial.weight_kg) : '',
       portion_weight_g: initial.portion_weight_g != null ? String(initial.portion_weight_g) : '',
       feedings_per_day: String(initial.feedings_per_day ?? 2),
@@ -120,6 +123,22 @@ export default function PetSettingsModal({ open, initial, busy, onClose, onSave 
     const weight = form.weight_kg === '' ? null : Number(String(form.weight_kg).replace(',', '.'))
     const portion = form.portion_weight_g === '' ? null : Number(String(form.portion_weight_g).replace(',', '.'))
 
+    let birthDate = null
+    if (form.birth_date) {
+      birthDate = form.birth_date
+      const today = new Date()
+      today.setHours(0, 0, 0, 0)
+      const birth = new Date(`${form.birth_date}T12:00:00`)
+      if (Number.isNaN(birth.getTime())) {
+        setError(new Error('Укажите корректную дату рождения.'))
+        return
+      }
+      if (birth > today) {
+        setError(new Error('Дата рождения не может быть в будущем.'))
+        return
+      }
+    }
+
     if (form.weight_kg !== '' && !(weight > 0)) {
       setError(new Error('Укажите корректный вес собаки.'))
       return
@@ -163,6 +182,7 @@ export default function PetSettingsModal({ open, initial, busy, onClose, onSave 
 
     setError(null)
     onSave({
+      birth_date: birthDate,
       weight_kg: weight,
       portion_weight_g: portion,
       feedings_per_day: feedings,
@@ -210,6 +230,28 @@ export default function PetSettingsModal({ open, initial, busy, onClose, onSave 
         <form className="pet-modal__form" onSubmit={submit}>
           <section className="pet-settings-section">
             <h3 className="pet-settings-section__title">Основное</h3>
+            <label className="pet-field">
+              <span>Дата рождения</span>
+              <div className="pet-birth-row">
+                <input
+                  type="date"
+                  value={form.birth_date}
+                  onChange={(e) => setForm({ ...form, birth_date: e.target.value })}
+                  max={new Date().toISOString().slice(0, 10)}
+                  aria-label="Дата рождения питомца"
+                />
+                {form.birth_date ? (
+                  <button
+                    type="button"
+                    className="btn btn--ghost btn--sm"
+                    onClick={() => setForm({ ...form, birth_date: '' })}
+                  >
+                    Очистить
+                  </button>
+                ) : null}
+              </div>
+              <span className="pet-field__hint">День, месяц и год — возраст покажем на главной странице питомца.</span>
+            </label>
             <div className="pet-modal__row">
               <label className="pet-field">
                 <span>Вес, кг</span>
@@ -285,7 +327,7 @@ export default function PetSettingsModal({ open, initial, busy, onClose, onSave 
           <section className="pet-settings-section">
             <h3 className="pet-settings-section__title">Расписание прогулок</h3>
             <p className="pet-settings-section__hint">
-              Напоминание в Telegram в момент прогулки: в сообщении можно начать и закончить прогулку.
+              Напоминание в Telegram в момент прогулки: в сообщении кнопка «Выполнено», как у кормления.
             </p>
             {form.walk_schedule.length === 0 ? (
               <p className="pet-settings-section__hint">Прогулки отключены — укажите число больше нуля.</p>

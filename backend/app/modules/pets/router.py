@@ -31,8 +31,10 @@ from app.modules.pets.service import (
     get_or_create_home_pet,
     parse_commands,
     parse_procedures,
+    pet_age_label,
     sync_feeding_schedule,
     sync_walk_schedule,
+    today_msk,
 )
 
 router = APIRouter(prefix="/api/pets", tags=["Домашний питомец"], dependencies=[Depends(current_user)])
@@ -45,6 +47,8 @@ def _home_payload(pet: Pet, profile, db: Session) -> PetHomeRead:
     care = build_home_care(db, pet, profile)
     return PetHomeRead(
         pet_id=pet.id,
+        birth_date=pet.birth_date,
+        age_label=pet_age_label(pet.birth_date),
         weight_kg=profile.weight_kg,
         portion_weight_g=profile.portion_weight_g,
         feedings_per_day=profile.feedings_per_day,
@@ -68,6 +72,12 @@ def get_home_pet(db: Session = Depends(get_db)):
 def update_home_pet(data: PetHomeUpdate, db: Session = Depends(get_db)):
     pet, profile = get_or_create_home_pet(db)
     payload = data.model_dump(exclude_unset=True)
+
+    if "birth_date" in payload:
+        birth = payload.pop("birth_date")
+        if birth is not None and birth > today_msk():
+            raise HTTPException(status_code=400, detail="Дата рождения не может быть в будущем")
+        pet.birth_date = birth
 
     if "commands" in payload and payload["commands"] is not None:
         payload["commands"] = dump_commands(payload["commands"])
@@ -105,6 +115,7 @@ def update_home_pet(data: PetHomeUpdate, db: Session = Depends(get_db)):
         sync_walk_schedule(profile)
 
     db.commit()
+    db.refresh(pet)
     db.refresh(profile)
     return _home_payload(pet, profile, db)
 

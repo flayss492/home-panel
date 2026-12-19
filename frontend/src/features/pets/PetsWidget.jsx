@@ -2,11 +2,13 @@ import { useState } from 'react'
 import Card from '../../components/ui/Card'
 import { Empty, LoadError, Loading } from '../../components/ui/Parts'
 import { PET_DISPLAY_NAME, petHome } from './api'
+import { formatPetAgeLabel } from './petAge'
 import PetCareSheet from './PetCareSheet'
 
 export default function PetsWidget() {
   const { data, isLoading, isError, error, refetch } = petHome.useHome()
   const [sheet, setSheet] = useState({ open: false, kind: null })
+  const ageLabel = formatPetAgeLabel(data)
 
   return (
     <>
@@ -20,7 +22,10 @@ export default function PetsWidget() {
         ) : (
           <div className="pets-widget pets-widget--fedya">
             <div className="pets-widget__head">
-              <span className="pets-widget__name">{PET_DISPLAY_NAME}</span>
+              <div className="pets-widget__title">
+                <span className="pets-widget__name">{PET_DISPLAY_NAME}</span>
+                {ageLabel ? <span className="pets-widget__age">{ageLabel}</span> : null}
+              </div>
               <span className="pets-widget__emoji" aria-hidden>
                 🐕
               </span>
