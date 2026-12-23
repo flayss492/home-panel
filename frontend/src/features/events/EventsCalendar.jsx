@@ -94,7 +94,7 @@ export default function EventsCalendar({
                 <span className="ev-cal__dots">
                   {dayEvents.slice(0, 4).map((ev) => (
                     <span
-                      key={ev.id}
+                      key={`${ev.id}-${ev.starts_at}`}
                       className="ev-cal__dot"
                       style={{ background: eventColorCss(ev.color) }}
                       title={ev.title}

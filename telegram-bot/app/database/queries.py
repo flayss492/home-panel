@@ -458,17 +458,27 @@ async def get_user_expenses(start: date, end_exclusive: date):
     )
 
 
-async def get_events_between(start_utc: datetime, end_utc: datetime):
+async def get_events_between(start_utc: datetime, end_utc: datetime, start_day: date):
     return await get_pool().fetch(
         """
-        SELECT title, starts_at, location, description
+        SELECT title, starts_at, location, description, repeat, repeat_weekdays, repeat_until
         FROM events
-        WHERE starts_at >= $1
-          AND starts_at < $2
+        WHERE starts_at < $2
+          AND (
+            (
+              COALESCE(repeat, 'none') = 'none'
+              AND starts_at >= $1
+            )
+            OR (
+              COALESCE(repeat, 'none') <> 'none'
+              AND (repeat_until IS NULL OR repeat_until >= $3)
+            )
+          )
         ORDER BY starts_at ASC, id ASC
         """,
         start_utc,
         end_utc,
+        start_day,
     )
 
 

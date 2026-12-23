@@ -10,6 +10,7 @@ import psycopg2
 from psycopg2.extras import RealDictCursor
 
 from app.config import settings
+from app.event_repeat import occurrences_between
 from app.schedule import (
     MSK,
     UTC,
@@ -179,34 +180,52 @@ def _tasks(conn, now: datetime, today) -> list[Reminder]:
 
 def _events(conn, now: datetime) -> list[Reminder]:
     utc_now = now.astimezone(UTC).replace(tzinfo=None)
+    window_start = utc_now - timedelta(minutes=10)
+    window_end = utc_now + timedelta(hours=26)
     rows = _rows(
         conn,
         """
         SELECT id, title, starts_at, location, owner_chat_id,
-               notify_enabled, notify_24h, notify_1h, notify_5m, notify_all
+               notify_enabled, notify_24h, notify_1h, notify_5m, notify_all,
+               repeat, repeat_weekdays, repeat_until
         FROM events
         WHERE notify_enabled = TRUE
-          AND starts_at > %s
           AND starts_at < %s
+          AND (
+            COALESCE(repeat, 'none') = 'none'
+            OR repeat_until IS NULL
+            OR repeat_until >= %s
+          )
         """,
-        (utc_now - timedelta(minutes=10), utc_now + timedelta(hours=26)),
+        (window_end, now.astimezone(MSK).date()),
     )
     found: list[Reminder] = []
     for row in rows:
-        occurrence = event_occurrence(row["starts_at"])
         location = (row.get("location") or "").strip()
-        found.extend(
-            reminders_for_flags(
-                now=now,
-                occurrence=occurrence,
-                kind="event",
-                ident=str(row["id"]),
-                title=row["title"],
-                detail=location,
-                flags=row,
-                chat_id=target_chat(bool(row.get("notify_all")), row.get("owner_chat_id")),
+        until = row.get("repeat_until")
+        if isinstance(until, datetime):
+            until = until.date()
+        for starts_at in occurrences_between(
+            starts_at=row["starts_at"],
+            repeat=row.get("repeat"),
+            weekdays=row.get("repeat_weekdays"),
+            until=until,
+            range_start=window_start,
+            range_end=window_end,
+        ):
+            occurrence = event_occurrence(starts_at)
+            found.extend(
+                reminders_for_flags(
+                    now=now,
+                    occurrence=occurrence,
+                    kind="event",
+                    ident=str(row["id"]),
+                    title=row["title"],
+                    detail=location,
+                    flags=row,
+                    chat_id=target_chat(bool(row.get("notify_all")), row.get("owner_chat_id")),
+                )
             )
-        )
     return found
 
 

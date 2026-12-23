@@ -84,6 +84,9 @@ async def lifespan(_: FastAPI):
             "ALTER TABLE events ADD COLUMN IF NOT EXISTS notify_5m BOOLEAN NOT NULL DEFAULT FALSE",
             "ALTER TABLE tasks ADD COLUMN IF NOT EXISTS notify_all BOOLEAN NOT NULL DEFAULT TRUE",
             "ALTER TABLE events ADD COLUMN IF NOT EXISTS notify_all BOOLEAN NOT NULL DEFAULT TRUE",
+            "ALTER TABLE events ADD COLUMN IF NOT EXISTS repeat VARCHAR(20) NOT NULL DEFAULT 'none'",
+            "ALTER TABLE events ADD COLUMN IF NOT EXISTS repeat_weekdays TEXT NOT NULL DEFAULT '[]'",
+            "ALTER TABLE events ADD COLUMN IF NOT EXISTS repeat_until DATE",
         ):
             conn.execute(text(statement))
     yield
